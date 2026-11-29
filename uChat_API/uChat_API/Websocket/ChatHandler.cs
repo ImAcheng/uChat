@@ -130,12 +130,14 @@ namespace uChat_API.Websocket {
         #region Functions
         private async Task ReadHistory(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
             var result = await db.ChatMessage
-                    .AsNoTracking()
-                    .Where(x => x.ChatRoomId == data.ChatId)
-                    .OrderBy(x => x.CreateDateTime)
-                    .Select(x => new MessageDTO(x, (x.ChatRoomMember != null ?
-                            x.ChatRoomMember.Account.Username : "Server Member")))
-                    .ToListAsync();
+                            .AsNoTracking()
+                            .Where(x => x.ChatRoomId == data.ChatId)
+                            .OrderByDescending(x => x.ChatMessageNo)
+                            .Take(20)
+                            .OrderBy(x => x.ChatMessageNo)
+                            .Select(x => new MessageDTO(x, (x.ChatRoomMember != null ?
+                                    x.ChatRoomMember.Account.Username : "User")))
+                            .ToListAsync();
 
             await SendDataBack(ws, new ChatWSResult() {
                 Success = true,

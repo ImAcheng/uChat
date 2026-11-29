@@ -120,6 +120,7 @@
             Controls.Add(panel1);
             Controls.Add(panel2);
             ForeColor = Color.White;
+            Margin = new Padding(3, 30, 3, 30);
             Name = "MessageDisplayer";
             Padding = new Padding(5);
             Size = new Size(600, 50);

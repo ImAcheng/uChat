@@ -78,7 +78,8 @@ namespace uChat_Desktop.MainApp.Grid {
             Guid msgId = Guid.NewGuid();
             string text = tbMessage.Text.TrimStart().TrimEnd();
 
-            AddMessage(msgId, _CurMemberId, AccountService.LoggedAccount!.Username, DateTimeOffset.Now, text, inBuffer: true);
+            AddMessage(msgId, _CurMemberId, AccountService.LoggedAccount!.Username, 
+                        DateTimeOffset.Now, text, inBuffer: true, bringToFront: true);
             panelMessages.ScrollControlIntoView(_PrevAddedMsg);
             tbMessage.Clear();
 
@@ -93,15 +94,10 @@ namespace uChat_Desktop.MainApp.Grid {
         }
 
         MessageDisplayer? _PrevAddedMsg = null;
-        int _ContinueCount = 0;
         public void AddMessage(Guid msgId, Guid senderId, string senderName, DateTimeOffset sendTime,
                                string? text, bool inBuffer = false, 
-                               bool useSuspend = true) {
-
-            if (MessageDict.ContainsKey(msgId)) {
-                uDebugger.Print($"A conflict happened while adding text: {msgId}");
-                return;
-            }
+                               bool useSuspend = true, bool bringToFront = false) {
+            if (MessageDict.ContainsKey(msgId)) return;
 
             if (useSuspend) panelMessages.SuspendLayout();
 
@@ -110,17 +106,20 @@ namespace uChat_Desktop.MainApp.Grid {
                 return;
             }
 
-            // check if this message is created by same user & continious count <= 10
+            // check if this message is created by same user & sent in same minute
+            // I know it looks dumb, but at least I don't use AI generated slop.
             bool useContinue = _PrevAddedMsg?.SenderId == senderId &&
                                 sendTime - _PrevAddedMsg.SendTime < TimeSpan.FromSeconds(60) &&
                                 sendTime.Minute == _PrevAddedMsg?.SendTime.Minute;
+            // it shouldn't be null when program reaches here, yeah, probably
 
+            // if not continue generate a gap to make visual better
             if (!useContinue) {
-                _ContinueCount = 0;
-                var space = new Panel() { Height = 10, Dock = DockStyle.Top };
-
-                panelMessages.Add(space); 
-                space.BringToFront();
+                if (_PrevAddedMsg != null) {
+                    var space = new Panel() { Height = 10, Dock = DockStyle.Top };
+                    panelMessages.Add(space);
+                    space.BringToFront();
+                }
             }
 
             // create & add msg object
@@ -129,7 +128,6 @@ namespace uChat_Desktop.MainApp.Grid {
                         _PrevAddedMsg?.ObjectIndex + 1 ?? 0, text: text, inBuffer: inBuffer) {
                 Dock = DockStyle.Top
             };
-
             
             MessageDict.Add(msgId, msgDisp);
             _PrevAddedMsg = msgDisp;
@@ -145,7 +143,17 @@ namespace uChat_Desktop.MainApp.Grid {
         private async void _UpdateTimer_Tick(object? sender, EventArgs e) {
             var newData = await ChatService.GetMessages(ChatId, _CurMemberId);
             newData?.Data?.ForEach(x => {
-                AddMessage(x.MessageId, x.SenderId, x.SenderName, x.CreateDateTime, x.TextContent);
+                // if update time is null then it must be a new message
+                if (x.UpdateDateTime == null) {
+                    AddMessage(x.MessageId, x.SenderId, x.SenderName, x.CreateDateTime, x.TextContent, bringToFront: true);
+                    
+                    if (IsScrollAtBottom()) {
+                        panelMessages.ScrollControlIntoView(_PrevAddedMsg);
+                    }
+                }
+                else {
+
+                }
             });
         }
 
@@ -155,6 +163,19 @@ namespace uChat_Desktop.MainApp.Grid {
             panelMessages.Controls.Clear();
             _RenderTimer.Dispose();
             _UpdateTimer.Dispose();
+        }
+
+        // check if the chat panel is at bottom (user view)
+        private bool IsScrollAtBottom() {
+            if (panelMessages.Controls.Count == 0)
+                return true;
+
+            if (panelMessages.Controls[0].Parent is not ScrollableControl parent)
+                return true;
+
+            var scroll = parent.VerticalScroll;
+
+            return scroll.Value >= scroll.Maximum - scroll.LargeChange + 1 - (_PrevAddedMsg?.Height ?? 0) - 20;
         }
 
         #region send msg actions
