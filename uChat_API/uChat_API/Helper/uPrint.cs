@@ -4,7 +4,7 @@
         /// Print info type message
         /// </summary>
         public static void Info(bool newLine, params string[] args) {
-            Console.Write($"[Info] {string.Join(" ", args)}.{(newLine ? "\n" : "")}");
+            Console.Write($"[Info] {string.Join(" ", args).TrimEnd('.')}.{(newLine ? "\n" : "")}");
         }
 
         /// <summary>
@@ -18,7 +18,7 @@
         /// Print error type message
         /// </summary>
         public static void Error(bool newLine, params string[] args) {
-            Console.Write($"[Error] {string.Join(" ", args)}.{(newLine ? "\n" : "")}");
+            Console.Write($"[Error] {string.Join(" ", args).TrimEnd('.')}.{(newLine ? "\n" : "")}");
         }
     }
 }
