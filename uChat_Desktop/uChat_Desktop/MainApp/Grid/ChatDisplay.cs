@@ -46,7 +46,7 @@ namespace uChat_Desktop.MainApp.Grid {
             var history = await ChatService.LoadHistory(ChatId);
             panelMessages.SuspendLayout();
             foreach (var x in history?.Data ?? []) {
-                AddMessage(x.MessageId, x.SenderId, x.SenderName, x.TextContent, useSuspend: false);
+                AddMessage(x.MessageId, x.SenderId, x.SenderName, x.CreateDateTime, x.TextContent, useSuspend: false);
             }
             panelMessages.ScrollControlIntoView(_PrevAddedMsg);
             panelMessages.ResumeLayout(true);
@@ -78,7 +78,7 @@ namespace uChat_Desktop.MainApp.Grid {
             Guid msgId = Guid.NewGuid();
             string text = tbMessage.Text.TrimStart().TrimEnd();
 
-            AddMessage(msgId, _CurMemberId, AccountService.LoggedAccount!.Username, text, inBuffer: true);
+            AddMessage(msgId, _CurMemberId, AccountService.LoggedAccount!.Username, DateTimeOffset.Now, text, inBuffer: true);
             panelMessages.ScrollControlIntoView(_PrevAddedMsg);
             tbMessage.Clear();
 
@@ -94,7 +94,7 @@ namespace uChat_Desktop.MainApp.Grid {
 
         MessageDisplayer? _PrevAddedMsg = null;
         int _ContinueCount = 0;
-        public void AddMessage(Guid msgId, Guid senderId, string senderName, 
+        public void AddMessage(Guid msgId, Guid senderId, string senderName, DateTimeOffset sendTime,
                                string? text, bool inBuffer = false, 
                                bool useSuspend = true) {
 
@@ -111,7 +111,10 @@ namespace uChat_Desktop.MainApp.Grid {
             }
 
             // check if this message is created by same user & continious count <= 10
-            bool useContinue = _PrevAddedMsg?.SenderId == senderId && ++_ContinueCount <= 10;
+            bool useContinue = _PrevAddedMsg?.SenderId == senderId &&
+                                sendTime - _PrevAddedMsg.SendTime < TimeSpan.FromSeconds(60) &&
+                                sendTime.Minute == _PrevAddedMsg?.SendTime.Minute;
+
             if (!useContinue) {
                 _ContinueCount = 0;
                 var space = new Panel() { Height = 10, Dock = DockStyle.Top };
@@ -122,7 +125,7 @@ namespace uChat_Desktop.MainApp.Grid {
 
             // create & add msg object
             var msgDisp = new MessageDisplayer(msgId, senderId,
-                        senderName, useContinue,
+                        senderName, sendTime, useContinue,
                         _PrevAddedMsg?.ObjectIndex + 1 ?? 0, text: text, inBuffer: inBuffer) {
                 Dock = DockStyle.Top
             };
@@ -142,7 +145,7 @@ namespace uChat_Desktop.MainApp.Grid {
         private async void _UpdateTimer_Tick(object? sender, EventArgs e) {
             var newData = await ChatService.GetMessages(ChatId, _CurMemberId);
             newData?.Data?.ForEach(x => {
-                AddMessage(x.MessageId, x.SenderId, x.SenderName, x.TextContent);
+                AddMessage(x.MessageId, x.SenderId, x.SenderName, x.CreateDateTime, x.TextContent);
             });
         }
 

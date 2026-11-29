@@ -108,10 +108,10 @@ builder.Services.AddDbContext<UChatDbContext>(options => {
 });
 
 // this stops EntityFrameworkCore from printing messages
-// builder.Logging.AddFilter(
-//     "Microsoft.EntityFrameworkCore.Database.Command",
-//     LogLevel.None
-// );
+builder.Logging.AddFilter(
+    "Microsoft.EntityFrameworkCore.Database.Command",
+    LogLevel.None
+);
 
 builder.Services.AddSingleton<AccountHandler>();
 builder.Services.AddSingleton<ChatHandler>();

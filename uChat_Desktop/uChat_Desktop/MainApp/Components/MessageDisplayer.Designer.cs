@@ -24,34 +24,24 @@
         /// </summary>
         private void InitializeComponent() {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MessageDisplayer));
-            lbUsername = new Label();
             panel1 = new Panel();
             panel2 = new Panel();
             imgAvatar = new PictureBox();
             lbMessage = new Label();
+            panelNameTime = new Panel();
+            lbTime = new Label();
+            lbUsername = new Label();
             panel2.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)imgAvatar).BeginInit();
+            panelNameTime.SuspendLayout();
             SuspendLayout();
-            // 
-            // lbUsername
-            // 
-            lbUsername.AutoSize = true;
-            lbUsername.Dock = DockStyle.Top;
-            lbUsername.Font = new Font("Microsoft JhengHei UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 136);
-            lbUsername.ForeColor = Color.White;
-            lbUsername.Location = new Point(45, 5);
-            lbUsername.Margin = new Padding(5);
-            lbUsername.Name = "lbUsername";
-            lbUsername.Size = new Size(87, 20);
-            lbUsername.TabIndex = 1;
-            lbUsername.Text = "Username";
             // 
             // panel1
             // 
             panel1.Dock = DockStyle.Left;
-            panel1.Location = new Point(45, 25);
+            panel1.Location = new Point(45, 5);
             panel1.Name = "panel1";
-            panel1.Size = new Size(2, 20);
+            panel1.Size = new Size(2, 40);
             panel1.TabIndex = 2;
             // 
             // panel2
@@ -76,12 +66,49 @@
             // 
             // lbMessage
             // 
-            lbMessage.Dock = DockStyle.Top;
+            lbMessage.Dock = DockStyle.Fill;
             lbMessage.Location = new Point(47, 25);
             lbMessage.Name = "lbMessage";
             lbMessage.Size = new Size(548, 20);
             lbMessage.TabIndex = 5;
             lbMessage.Text = "Messages";
+            lbMessage.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // panelNameTime
+            // 
+            panelNameTime.Controls.Add(lbTime);
+            panelNameTime.Controls.Add(lbUsername);
+            panelNameTime.Dock = DockStyle.Top;
+            panelNameTime.Location = new Point(47, 5);
+            panelNameTime.Name = "panelNameTime";
+            panelNameTime.Size = new Size(548, 20);
+            panelNameTime.TabIndex = 6;
+            // 
+            // lbTime
+            // 
+            lbTime.Dock = DockStyle.Fill;
+            lbTime.Font = new Font("Microsoft JhengHei UI", 8.25F, FontStyle.Bold, GraphicsUnit.Point, 136);
+            lbTime.ForeColor = Color.Silver;
+            lbTime.Location = new Point(87, 0);
+            lbTime.Margin = new Padding(5);
+            lbTime.Name = "lbTime";
+            lbTime.Size = new Size(461, 20);
+            lbTime.TabIndex = 3;
+            lbTime.Text = "2026-11-30 10:00";
+            lbTime.TextAlign = ContentAlignment.BottomLeft;
+            // 
+            // lbUsername
+            // 
+            lbUsername.AutoSize = true;
+            lbUsername.Dock = DockStyle.Left;
+            lbUsername.Font = new Font("Microsoft JhengHei UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 136);
+            lbUsername.ForeColor = Color.White;
+            lbUsername.Location = new Point(0, 0);
+            lbUsername.Margin = new Padding(5);
+            lbUsername.Name = "lbUsername";
+            lbUsername.Size = new Size(87, 20);
+            lbUsername.TabIndex = 2;
+            lbUsername.Text = "Username";
             // 
             // MessageDisplayer
             // 
@@ -89,8 +116,8 @@
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(64, 64, 64);
             Controls.Add(lbMessage);
+            Controls.Add(panelNameTime);
             Controls.Add(panel1);
-            Controls.Add(lbUsername);
             Controls.Add(panel2);
             ForeColor = Color.White;
             Name = "MessageDisplayer";
@@ -100,15 +127,18 @@
             SizeChanged += MessageDisplayer_SizeChanged;
             panel2.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)imgAvatar).EndInit();
+            panelNameTime.ResumeLayout(false);
+            panelNameTime.PerformLayout();
             ResumeLayout(false);
-            PerformLayout();
         }
 
         #endregion
-        private Label lbUsername;
         private Panel panel1;
         private Panel panel2;
         private PictureBox imgAvatar;
         private Label lbMessage;
+        private Panel panelNameTime;
+        private Label lbTime;
+        private Label lbUsername;
     }
 }

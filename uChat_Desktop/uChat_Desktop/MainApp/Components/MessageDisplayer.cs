@@ -1,8 +1,11 @@
-﻿namespace uChat_Desktop.MainApp.Components {
+﻿using uChat_Desktop.Extention;
+
+namespace uChat_Desktop.MainApp.Components {
     public partial class MessageDisplayer : UserControl {
         public Guid? MessageId;
         public Guid SenderId;
         private string _Username;
+        public DateTimeOffset SendTime;
         private bool _Continue;             // to represent it's the first text in one message section or not
         private string? _Text;
         // private List<Bitmap>? _Image;
@@ -15,8 +18,8 @@
         private static readonly Color _HoverBack = Color.FromArgb(72, 72, 72);
         private static readonly Color _DefaultBack = Color.FromArgb(64, 64, 64);
 
-        public MessageDisplayer(Guid? messageId, Guid senderId, string username, bool useContinue, 
-                                int objIndex, string? text = null, List<Bitmap>? images = null, 
+        public MessageDisplayer(Guid? messageId, Guid senderId, string username, DateTimeOffset sendTime,
+                                bool useContinue, int objIndex, string? text = null, List<Bitmap>? images = null, 
                                 bool inBuffer = false) {
 
             InitializeComponent();
@@ -24,6 +27,7 @@
             MessageId = messageId;
             SenderId = senderId;
             _Username = username;
+            SendTime = sendTime;
             _Continue = useContinue;
             _Text = text;
             // _Image = images;
@@ -36,6 +40,7 @@
             if (IsDisposed || Disposing || lbUsername.IsDisposed || lbUsername.Disposing) return;
             lbUsername.Text = _Username;
             lbMessage.Text = _Text;
+            lbTime.Text = SendTime.ToFormat();
             if (_InBuffer) lbMessage.ForeColor = _InBufColor;
             UpdateHeight();
             SetContinueTo(_Continue);
@@ -44,7 +49,7 @@
         public void SetContinueTo(bool? useContinue = null) {
             _Continue = useContinue == null ? !_Continue : (bool)useContinue;
 
-            lbUsername.Visible = !_Continue;
+            panelNameTime.Visible = !_Continue;
             imgAvatar.Visible = !_Continue;
 
             UpdateHeight();
@@ -78,7 +83,7 @@
             int textHeight = CalculateTextBoxHeight(lbMessage);
             int totalHeight = textHeight;
             if (!_Continue) totalHeight += usernameHeight;
-            Height = totalHeight + padding;
+            Height = _Continue ? totalHeight + padding : Math.Max(totalHeight + padding, this.Height);
         }
 
         private int CalculateTextBoxHeight(Label textBox) {
