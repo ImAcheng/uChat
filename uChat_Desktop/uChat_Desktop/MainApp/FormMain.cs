@@ -14,6 +14,7 @@ namespace uChat_Desktop.MainApp {
 
         // pages
         private MainPage? mainPage;
+        private SettingPage? settingPage;
 
         private void FormMain_Load(object sender, EventArgs e) {
             instance = this;
@@ -29,11 +30,17 @@ namespace uChat_Desktop.MainApp {
         }
 
         public void OpenAppSetting() {
-
+            settingPage = new SettingPage() {
+                Parent = panelMain,
+                Dock = DockStyle.Fill
+            };
+            settingPage.BringToFront();
         }
 
         public void CloseAppSetting() {
-
+            settingPage?.Hide();
+            settingPage?.Dispose();
+            settingPage = null;
         }
 
         #region Window process

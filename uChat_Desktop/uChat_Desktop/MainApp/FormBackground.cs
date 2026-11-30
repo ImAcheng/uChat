@@ -1,5 +1,6 @@
 ﻿using AntdUI;
 using System.Diagnostics;
+using uChat_Desktop.Extention;
 using uChat_Desktop.Service;
 
 namespace uChat_Desktop.MainApp {
@@ -13,7 +14,7 @@ namespace uChat_Desktop.MainApp {
 
         private System.Windows.Forms.Timer ApiChecksTimer = new() { Interval = 5000 };
         private System.Windows.Forms.Timer AnimationTimer = new() { Interval = 500 };
-        private System.Windows.Forms.Timer IpInputTimer = new() { Interval = 300 };
+        private System.Windows.Forms.Timer IpInputTimer = new() { Interval = 1000 };
 
         private FormMain? formMain;
 
@@ -223,7 +224,11 @@ namespace uChat_Desktop.MainApp {
         }
 
         #region IP Input & Update
+        bool _IpUpdated = false;
         private async void IpInputTimer_Tick(object? sender, EventArgs e) {
+            if (_IpUpdated) return;
+            _IpUpdated = true;
+
             string? target = tbIP.Text;
             bool valid = ApiService.TryConvertIP(target, out target);
 
@@ -251,6 +256,8 @@ namespace uChat_Desktop.MainApp {
         }
 
         private void tbIP_TextChanged(object sender, EventArgs e) {
+            _IpUpdated = false;
+            tbIP.Status = TType.Info;
             IpInputTimer.Stop();
             IpInputTimer.Start();
         }

@@ -48,9 +48,14 @@ namespace uChat_Desktop.Service {
             return await _DirectLogin(content);
         }
 
-        public static void Logout() {
+        public static async Task Logout() {
             LoggedAccount = null;
-            FormMain.instance.Hide();
+            string fp = FileService.MakePath(FileService.GetPathOf(FileService.CommanPath.AccountConfig));
+
+            if (File.Exists(fp)) {
+                using var sr = new StreamWriter(fp);
+                await sr.WriteAsync("");
+            }
         }
 
         // APIs

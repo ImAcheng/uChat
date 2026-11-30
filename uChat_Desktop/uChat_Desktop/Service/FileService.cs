@@ -12,7 +12,7 @@ namespace uChat_Desktop.Service {
 
         private static Dictionary<CommanPath, string[]> _Path = new () {
             { CommanPath.Server, new[] { "Config", "Servers.ucprop" } },
-            { CommanPath.AccountConfig, new[] {"SavedLogin."}  }
+            { CommanPath.AccountConfig, new[] {"SavedLogin.yml"}  }
         };
 
         /// <summary>
