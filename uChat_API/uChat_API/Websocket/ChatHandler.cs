@@ -111,6 +111,7 @@ namespace uChat_API.Websocket {
                     break;
 
                 case "del_message":
+                    await DeleteMessage(ws, db, request);
                     break;
 
                 case "edit_message":
@@ -122,7 +123,8 @@ namespace uChat_API.Websocket {
 
                 default:
                     await SendDataBack(ws, new ChatWSResult() {
-                        Success = true,
+                        Success = false,
+                        Message = "UNKNOWN_CHAT_WS_TASK",
                         Action = ChatWSActionType.PreProcessing
                     });
                     break;
@@ -143,9 +145,9 @@ namespace uChat_API.Websocket {
         private async Task ReadHistory(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
             var result = await db.ChatMessage
                             .AsNoTracking()
-                            .Where(x => x.ChatRoomId == data.ChatId)
+                            .Where(x => x.ChatRoomId == data.ChatId && x.ModifyStatus != 2)
                             .OrderByDescending(x => x.ChatMessageNo)
-                            .Take(20)
+                            // .Take(20)
                             .OrderBy(x => x.ChatMessageNo)
                             .Select(x => new MessageDTO(x, (x.ChatRoomMember != null ?
                                     x.ChatRoomMember.Account.Username : "User")))
@@ -316,6 +318,44 @@ namespace uChat_API.Websocket {
                                    ChatName = string.Join(",", x.ChatRoom.ChatRoomMembers.Where(x => x.AccountId != accId))
                                 })
                                 .ToListAsync();
+        }
+
+        private async Task DeleteMessage(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
+            var chatId = data.ChatId;
+            var memberId = data.ChatMemberId;
+            var msgId = data.MessageId;
+
+            var target = await db.ChatMessage
+                    .FirstOrDefaultAsync(x => x.ChatMessageId == msgId && 
+                        x.ChatRoomId == chatId && 
+                        x.ChatRoomMemberId == memberId);
+
+            if (target == null) {
+                await SendDataBack(ws, new ChatWSResult() {
+                    Success = false,
+                    Action = ChatWSActionType.UpdateMessages,
+                    Message = "NO_ACCESS"
+                });
+
+                return;
+            }
+
+            try {
+                target.ModifyStatus = 2;
+                await db.SaveChangesAsync();
+            }
+            catch {
+                await SendDataBack(ws, new ChatWSResult() {
+                    Success = false,
+                    Action = ChatWSActionType.UpdateMessages,
+                    Message = "DB_SAVE_FAILED"
+                });
+            }
+
+            await SendDataBack(ws, new ChatWSResult() {
+                Success = true,
+                Action = ChatWSActionType.UpdateMessages
+            });
         }
         #endregion
     }

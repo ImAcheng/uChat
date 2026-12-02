@@ -195,6 +195,16 @@ namespace uChat_Desktop.Service {
 
             return response;
         }
+
+        public static async Task DeleteMessage(Guid chatId, Guid msgId, Guid senderId) {
+            var resp = await SendRequest(new ChatWSRequest() {
+                AccountId = AccountService.LoggedAccount!.AccountId,
+                ChatId = chatId,
+                MessageId = msgId,
+                ChatMemberId = senderId,
+                RequestType = "del_message"
+            });
+        }
     }
 
     public class ChatWSRequest {

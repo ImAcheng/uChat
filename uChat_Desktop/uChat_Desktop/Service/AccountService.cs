@@ -5,7 +5,6 @@ using System.Text;
 using System.Text.Json;
 using uChat_Desktop.DataModel;
 using uChat_Desktop.Lang;
-using uChat_Desktop.MainApp;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 using System.Net.WebSockets;

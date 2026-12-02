@@ -1,12 +1,13 @@
 ﻿using uChat_Desktop.Extention;
+using uChat_Desktop.MainApp.Grid;
 
 namespace uChat_Desktop.MainApp.Components {
     public partial class MessageDisplayer : UserControl {
-        public Guid? MessageId;
+        public Guid MessageId;
         public Guid SenderId;
         private string _Username;
         public DateTimeOffset SendTime;
-        private bool _Continue;             // to represent it's the first text in one message section or not
+        public bool UseContinue;             // to represent it's the first text in one message section or not
         private string? _Text;
         // private List<Bitmap>? _Image;
         private bool _InBuffer;
@@ -18,7 +19,7 @@ namespace uChat_Desktop.MainApp.Components {
         private static readonly Color _HoverBack = Color.FromArgb(72, 72, 72);
         private static readonly Color _DefaultBack = Color.FromArgb(64, 64, 64);
 
-        public MessageDisplayer(Guid? messageId, Guid senderId, string username, DateTimeOffset sendTime,
+        public MessageDisplayer(Guid messageId, Guid senderId, string username, DateTimeOffset sendTime,
                                 bool useContinue, int objIndex, string? text = null, List<Bitmap>? images = null, 
                                 bool inBuffer = false) {
 
@@ -28,7 +29,7 @@ namespace uChat_Desktop.MainApp.Components {
             SenderId = senderId;
             _Username = username;
             SendTime = sendTime;
-            _Continue = useContinue;
+            UseContinue = useContinue;
             _Text = text;
             // _Image = images;
             _InBuffer = inBuffer;
@@ -37,20 +38,26 @@ namespace uChat_Desktop.MainApp.Components {
         }
 
         private void MessageDisplayer_Load(object sender, EventArgs e) {
-            if (IsDisposed || Disposing || lbUsername.IsDisposed || lbUsername.Disposing) return;
-            lbUsername.Text = _Username;
-            lbMessage.Text = _Text;
-            lbTime.Text = SendTime.ToFormat();
+            try {
+                lbUsername.Text = _Username;
+                lbMessage.Text = _Text;
+                lbTime.Text = SendTime.ToFormat();
+            } 
+            catch {
+                UpdateText("Unable to load this message");
+                SetSendingStatus(false);
+            }
+            
             if (_InBuffer) lbMessage.ForeColor = _InBufColor;
-            UpdateHeight();
-            SetContinueTo(_Continue);
+            SetContinueTo(UseContinue);
+            _AddEvent(this.Controls);
         }
 
         public void SetContinueTo(bool? useContinue = null) {
-            _Continue = useContinue == null ? !_Continue : (bool)useContinue;
+            UseContinue = useContinue == null ? !UseContinue : (bool)useContinue;
 
-            panelNameTime.Visible = !_Continue;
-            imgAvatar.Visible = !_Continue;
+            panelNameTime.Visible = !UseContinue;
+            imgAvatar.Visible = !UseContinue;
 
             UpdateHeight();
         }
@@ -58,7 +65,6 @@ namespace uChat_Desktop.MainApp.Components {
         public void UpdateText(string text) {
             _Text = text;
             lbMessage.Text = text;
-
             UpdateHeight();
         }
 
@@ -82,8 +88,8 @@ namespace uChat_Desktop.MainApp.Components {
             int usernameHeight = lbUsername.PreferredHeight;
             int textHeight = CalculateTextBoxHeight(lbMessage);
             int totalHeight = textHeight;
-            if (!_Continue) totalHeight += usernameHeight;
-            Height = _Continue ? totalHeight + padding : Math.Max(totalHeight + padding, this.Height);
+            if (!UseContinue) totalHeight += usernameHeight;
+            Height = UseContinue ? totalHeight + padding : Math.Max(totalHeight + padding, this.Height);
         }
 
         private int CalculateTextBoxHeight(Label textBox) {
@@ -124,6 +130,20 @@ namespace uChat_Desktop.MainApp.Components {
             HighLighted = false;
             this.BackColor = _DefaultBack;
             lbMessage.BackColor = _DefaultBack;
+        }
+
+        private void _AddEvent(ControlCollection controls) {
+            foreach (Control ctrl in controls) {
+                ctrl.MouseDown += (e, v) => {
+                    if (v.Button == MouseButtons.Right)
+                        ChatDisplay.Instance.ShowMessageAction(MessageId!, SenderId);
+
+                    if (v.Button == MouseButtons.Left)
+                        ChatDisplay.Instance.CloseMessageAction();
+                };
+
+                _AddEvent(ctrl.Controls);
+            }
         }
     }
 }
