@@ -92,13 +92,18 @@ namespace uChat_API.Websocket {
                     await ReadHistory(ws, db, request);
                     break;
 
+                case "get_new":
+                    await GetNewMessage(ws, db, request);
+                    break;
+
                 case "get_update":
-                    await GetUpdates(ws, db, request);
+                    await GetMessageUpdates(ws, db, request);
                     break;
 
                 case "get_olds":
                     // this is planned
                     // which means, the api return the whole chat at once now :D
+                    // 12/2 log: uh, we need to deal with this
                     break;
 
                 case "send_message":
@@ -108,10 +113,17 @@ namespace uChat_API.Websocket {
                 case "del_message":
                     break;
 
+                case "edit_message":
+                    break;
+
+                case "get_chat_update":
+                    await GetChatUpdate(ws, db, request);
+                    break;
+
                 default:
                     await SendDataBack(ws, new ChatWSResult() {
                         Success = true,
-                        Action = ChatWSActionType.ProProcessing
+                        Action = ChatWSActionType.PreProcessing
                     });
                     break;
             }
@@ -161,6 +173,7 @@ namespace uChat_API.Websocket {
                 await db.ChatMessage.AddAsync(msg);
                 await db.SaveChangesAsync();
 
+                // update the chatroom's updatetime so we can know there's new message
                 await db.ChatRoom
                     .Where(x => x.ChatRoomId == msg.ChatRoomId)
                     .ExecuteUpdateAsync(s => s
@@ -198,49 +211,111 @@ namespace uChat_API.Websocket {
             }
         }
 
-        private async Task GetUpdates(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
-            // when ChatID & ChatMemberId is null
-            // it means user is not in a chat (technically)
-            // so we only return new message data
-            // otherwise we return all stuff
+        private async Task GetNewMessage(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
+            var chatId = data.ChatId;
+            var memberId = data.ChatMemberId;
+            var lastTime = data.LastReadTime;
 
-            var newMessages = await db.ChatMessage
+            var result = await db.ChatMessage
                     .AsNoTracking()
-                    .Where(x =>
-                        x.ChatRoom.ChatRoomMembers.Any(m =>
-                            m.AccountId == data.AccountId) &&
-                        x.CreateDateTime >= data.LastReadTime)
+                    .Where(x => x.ChatRoomId == chatId &&
+                                x.ChatRoom.ChatRoomMembers.Any(m => m.ChatRoomMemberId == memberId) &&
+                                x.CreateDateTime >= lastTime)
                     .OrderBy(x => x.CreateDateTime)
-                    .Select(x => new MessageDTO(
-                        x,
-                        (x.ChatRoomMember != null ?
-                            x.ChatRoomMember.Account.Username : "Server Member")
-                    ))
+                    .Select(x => new MessageDTO(x, x.ChatRoomMember!.Account.Username))
                     .ToListAsync();
 
             await SendDataBack(ws, new ChatWSResult() {
                 Success = true,
                 Action = ChatWSActionType.NewMessages,
-                Data = newMessages
+                Data = result
             });
 
-            return;
-            if (data.ChatId == null) return;
+            #region old logic
+            // when ChatID & ChatMemberId is null
+            // it means user is not in a chat (technically)
+            // so we only return new message data
+            // otherwise we return all stuff
+            // 
+            // var newMessages = await db.ChatMessage
+            //         .AsNoTracking()
+            //         .Where(x =>
+            //             x.ChatRoom.ChatRoomMembers.Any(m =>
+            //                 m.AccountId == data.AccountId) &&
+            //             x.CreateDateTime >= data.LastReadTime)
+            //         .OrderBy(x => x.CreateDateTime)
+            //         .Select(x => new MessageDTO(
+            //             x,
+            //             (x.ChatRoomMember != null ?
+            //                 x.ChatRoomMember.Account.Username : "Server Member")
+            //         ))
+            //         .ToListAsync();
+            // 
+            // await SendDataBack(ws, new ChatWSResult() {
+            //     Success = true,
+            //     Action = ChatWSActionType.NewMessages,
+            //     Data = newMessages
+            // });
+            // 
+            // if (data.ChatId == null) return;
+            // 
+            // var newUpdates = await db.ChatMessage
+            //     .AsNoTracking()
+            //     .Where(x =>
+            //             x.ChatRoomId == data.ChatId &&
+            //             x.UpdateDateTime > data.LastReadTime &&
+            //             x.ModifyStatus != 0)
+            //     .Select(x => new MessageDTO(x, x.ChatRoomMember.Nickname ?? x.ChatRoomMember.Account.Username))
+            //     .ToListAsync();
+            // 
+            // await SendDataBack(ws, new ChatWSResult() {
+            //     Success = true,
+            //     Action = ChatWSActionType.UpdateMessages,
+            //     Data = newUpdates
+            // });
+            #endregion
+        }
 
-            var newUpdates = await db.ChatMessage
-                .AsNoTracking()
-                .Where(x =>
-                        x.ChatRoomId == data.ChatId &&
-                        x.UpdateDateTime > data.LastReadTime &&
-                        x.ModifyStatus != 0)
-                .Select(x => new MessageDTO(x, x.ChatRoomMember.Nickname ?? x.ChatRoomMember.Account.Username))
-                .ToListAsync();
+        private async Task GetMessageUpdates(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
+            var chatId = data.ChatId;
+            var memberId = data.ChatMemberId;
+            var lastTime = data.LastReadTime;
+
+            var result = await db.ChatMessage
+                    .AsNoTracking()
+                    .Where(x => x.ChatRoomId == chatId &&
+                                x.ChatRoom.ChatRoomMembers.Any(m => m.ChatRoomMemberId == memberId) &&
+                                x.UpdateDateTime >= lastTime)
+                    .Select(x => new MessageDTO(x, x.ChatRoomMember!.Account.Username))
+                    .ToListAsync();
 
             await SendDataBack(ws, new ChatWSResult() {
                 Success = true,
                 Action = ChatWSActionType.UpdateMessages,
-                Data = newUpdates
+                Data = result
             });
+        }
+
+        /// <summary>
+        /// This is to get if there any new / updated (including new msg) chatrooms
+        /// </summary>
+        private async Task GetChatUpdate(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
+            var accId = data.AccountId;
+            var lastTime = data.LastReadTime;
+
+            var result = await (from u in db.Account
+                                where u.AccountId == accId
+                                join m in db.ChatRoomMember on u.AccountId equals m.AccountId
+                                select new { m.ChatRoom, m.ChatRoomMemberId })
+                                .Where(x => x.ChatRoom.UpdateDateTime >= lastTime || x.ChatRoom.CreateDateTime >= lastTime)
+                                .OrderBy(x => x.ChatRoom.UpdateDateTime)
+                                .ThenBy(x => x.ChatRoom.CreateDateTime)
+                                .Select(x => new ChatDisplayDTO() {
+                                   ChatId = x.ChatRoom.ChatRoomId,
+                                   ChatMemberId = x.ChatRoomMemberId,
+                                   ChatName = string.Join(",", x.ChatRoom.ChatRoomMembers.Where(x => x.AccountId != accId))
+                                })
+                                .ToListAsync();
         }
         #endregion
     }
@@ -261,12 +336,18 @@ namespace uChat_API.Websocket {
         public string Message { get; set; } = "OK";
         public ChatWSActionType Action { get; set; }
         public List<MessageDTO>? Data { get; set; }
+        public List<ChatDisplayDTO>? ChatData { get; set; }
     }
 
+    // Dec. 2nd, 2026 Dev log:
+    // Uh, this should be abandoned since we don't need it anymore
+    // I use lock to avoid ws data problems
+    // but, I'm lazy
+    // I do it some days 
     public enum ChatWSActionType {
         SendMessage,
         NewMessages,
         UpdateMessages,
-        ProProcessing
+        PreProcessing
     }
 }

@@ -109,7 +109,7 @@ namespace uChat_Desktop.Service {
                 }
             }
             catch (Exception ex) {
-                Debug.WriteLine(ex);
+                uDebugger.Print(ex.Message);
             }
             finally {
                 _pendingResponse?.TrySetResult(null);
@@ -150,7 +150,7 @@ namespace uChat_Desktop.Service {
                 );
             }
             catch (Exception ex) {
-                Debug.WriteLine(ex);
+                uDebugger.Print(ex.Message);
                 return null;
             }
             finally {
@@ -186,7 +186,7 @@ namespace uChat_Desktop.Service {
                 AccountId = AccountService.LoggedAccount!.AccountId,
                 ChatId = chatId,
                 ChatMemberId = memberId,
-                RequestType = "get_update",
+                RequestType = "get_new",
                 LastReadTime = _LastChatRequestTime
             });
 
