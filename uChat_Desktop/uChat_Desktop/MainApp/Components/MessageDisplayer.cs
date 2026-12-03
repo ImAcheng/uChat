@@ -55,7 +55,7 @@ namespace uChat_Desktop.MainApp.Components {
             SetContinueTo(UseContinue);
 
             // events
-            this.MouseDown += (e, v) => {
+            this.MouseUp += (e, v) => {
                 if (v.Button == MouseButtons.Right)
                     ChatDisplay.Instance.ShowMessageAction(MessageId!, SenderId);
 
@@ -86,9 +86,10 @@ namespace uChat_Desktop.MainApp.Components {
             return ObjectIndex;
         }
 
-        public void SetSendingStatus(bool isSuccess) {
-            _InBuffer = false;
-            lbMessage.ForeColor = isSuccess ? _NormalColor : _FailedColor;
+        public void SetSendingStatus(bool isSuccess, bool inBuffer = false) {
+            _InBuffer = inBuffer;
+            lbMessage.ForeColor = inBuffer ? _InBufColor : 
+                                  isSuccess ? _NormalColor : _FailedColor;
         }
 
         bool isUpdatingHeight = false;
@@ -147,7 +148,7 @@ namespace uChat_Desktop.MainApp.Components {
 
         private void _AddEvent(ControlCollection controls) {
             foreach (Control ctrl in controls) {
-                ctrl.MouseDown += (e, v) => {
+                ctrl.MouseUp += (e, v) => {
                     if (v.Button == MouseButtons.Right)
                         ChatDisplay.Instance.ShowMessageAction(MessageId!, SenderId);
 

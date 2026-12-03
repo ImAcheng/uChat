@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Net.WebSockets;
+using System.Security.AccessControl;
 using System.Text;
 using System.Text.Json;
 using uChat_Desktop.DataModel;
@@ -190,7 +191,7 @@ namespace uChat_Desktop.Service {
                 LastReadTime = _PrevNewMsgTime
             });
 
-            if (resp?.Success == true)
+            if (resp?.Success ?? false)
                 _PrevNewMsgTime = DateTimeOffset.Now;
 
             return resp;
@@ -204,6 +205,24 @@ namespace uChat_Desktop.Service {
                 ChatMemberId = senderId,
                 RequestType = "del_message"
             });
+        }
+
+        public static async Task<bool> EditMessage(Guid chatId, Guid msgId, Guid senderId, string text) {
+            var resp = await SendRequest(new ChatWSRequest() {
+                AccountId = AccountService.LoggedAccount!.AccountId,
+                ChatId = chatId,
+                MessageId = msgId,
+                ChatMemberId = senderId,
+                RequestType = "edit_message",
+                MessageContext = text
+            });
+
+            if (!resp?.Success ?? true) {
+                uDebugger.Print($"Cannot save message {msgId}");
+                return false;
+            }
+
+            return true;
         }
 
         private static DateTimeOffset _PrevMsgUpdTime = DateTimeOffset.Now;

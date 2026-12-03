@@ -30,8 +30,8 @@
             btnSendMsg = new AntdUI.Button();
             panelMessages = new AntdUI.Panel();
             pnEditHint = new AntdUI.Panel();
-            lbEditing = new Label();
             llbCancelEdit = new LinkLabel();
+            lbEditing = new Label();
             panelTopBar.SuspendLayout();
             panel1.SuspendLayout();
             pnEditHint.SuspendLayout();
@@ -118,54 +118,52 @@
             panelMessages.Location = new Point(0, 45);
             panelMessages.Name = "panelMessages";
             panelMessages.Radius = 0;
-            panelMessages.Size = new Size(600, 370);
+            panelMessages.Size = new Size(600, 375);
             panelMessages.TabIndex = 2;
             // 
             // pnEditHint
             // 
-            pnEditHint.Back = Color.FromArgb(60, 60, 60);
+            pnEditHint.Back = Color.FromArgb(64, 64, 64);
             pnEditHint.Controls.Add(llbCancelEdit);
             pnEditHint.Controls.Add(lbEditing);
             pnEditHint.Dock = DockStyle.Bottom;
-            pnEditHint.Location = new Point(0, 415);
+            pnEditHint.Location = new Point(0, 420);
             pnEditHint.Margin = new Padding(10);
             pnEditHint.Name = "pnEditHint";
             pnEditHint.Radius = 0;
             pnEditHint.ShadowColor = Color.Black;
             pnEditHint.ShadowOpacity = 0.3F;
-            pnEditHint.Size = new Size(600, 25);
+            pnEditHint.Size = new Size(600, 20);
             pnEditHint.TabIndex = 3;
             pnEditHint.Text = "panel1";
-            // 
-            // lbEditing
-            // 
-            lbEditing.BackColor = Color.FromArgb(60, 60, 60);
-            lbEditing.Dock = DockStyle.Left;
-            lbEditing.Font = new Font("Microsoft JhengHei UI", 9.75F, FontStyle.Bold, GraphicsUnit.Point, 136);
-            lbEditing.Location = new Point(0, 0);
-            lbEditing.Name = "lbEditing";
-            lbEditing.Padding = new Padding(4, 0, 0, 0);
-            lbEditing.Size = new Size(315, 25);
-            lbEditing.TabIndex = 0;
-            lbEditing.Text = "Editing a message. Send to save.";
-            lbEditing.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // llbCancelEdit
             // 
             llbCancelEdit.ActiveLinkColor = Color.RoyalBlue;
-            llbCancelEdit.BackColor = Color.FromArgb(60, 60, 60);
             llbCancelEdit.Dock = DockStyle.Right;
             llbCancelEdit.Font = new Font("Microsoft JhengHei UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 136);
             llbCancelEdit.LinkColor = Color.RoyalBlue;
             llbCancelEdit.Location = new Point(443, 0);
             llbCancelEdit.Name = "llbCancelEdit";
-            llbCancelEdit.Size = new Size(157, 25);
+            llbCancelEdit.Size = new Size(157, 20);
             llbCancelEdit.TabIndex = 1;
             llbCancelEdit.TabStop = true;
             llbCancelEdit.Text = "Cancel";
             llbCancelEdit.TextAlign = ContentAlignment.MiddleRight;
             llbCancelEdit.VisitedLinkColor = Color.RoyalBlue;
             llbCancelEdit.LinkClicked += llbCancelEdit_LinkClicked;
+            // 
+            // lbEditing
+            // 
+            lbEditing.Dock = DockStyle.Left;
+            lbEditing.Font = new Font("Microsoft JhengHei UI", 9.75F, FontStyle.Bold, GraphicsUnit.Point, 136);
+            lbEditing.Location = new Point(0, 0);
+            lbEditing.Name = "lbEditing";
+            lbEditing.Padding = new Padding(4, 0, 0, 0);
+            lbEditing.Size = new Size(315, 20);
+            lbEditing.TabIndex = 0;
+            lbEditing.Text = "Editing a message. Send to save.";
+            lbEditing.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // ChatDisplay
             // 

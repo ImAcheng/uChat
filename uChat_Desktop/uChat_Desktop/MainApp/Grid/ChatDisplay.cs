@@ -27,6 +27,7 @@ namespace uChat_Desktop.MainApp.Grid {
             Instance = this;
             lbName.Text = _Name;
             tbMessage.Multiline = true;
+            StopEditMessage();
 
             // load history
             var history = await ChatService.LoadHistory(ChatId);
@@ -71,7 +72,7 @@ namespace uChat_Desktop.MainApp.Grid {
 
         private DateTime _StartSendingTime = DateTime.Now;
         private int _SendingTime = 0;
-        private async void _SendMsg() {
+        private async Task _SendMsg() {
             // Force stop when users send too fast
             if (DateTime.Now - _StartSendingTime >= TimeSpan.FromSeconds(2)) {
                 _StartSendingTime = DateTime.Now;
@@ -103,6 +104,23 @@ namespace uChat_Desktop.MainApp.Grid {
                 msgObj?.SetSendingStatus(false);
             else
                 msgObj?.SetSendingStatus(true);
+        }
+
+        private async Task _SaveMessage(Guid msgId) {
+            string text = tbMessage.Text.TrimStart().TrimEnd();
+            StopEditMessage();
+
+            MessageDict.TryGetValue(msgId, out var msg);
+            
+            if (string.IsNullOrWhiteSpace(text)) return;
+
+            msg?.UpdateText(text);
+            msg?.SetSendingStatus(false, true);
+
+            StopEditMessage();
+            bool result = await ChatService.EditMessage(ChatId, msgId, _CurMemberId, text);
+
+            msg?.SetSendingStatus(result);
         }
 
         MessageDisplayer? _PrevAddedMsg = null;
@@ -214,13 +232,24 @@ namespace uChat_Desktop.MainApp.Grid {
 
             _CurEditingMsgId = msgId;
             tbMessage.Text = msg.Text ?? string.Empty;
-            pnEditHint.Show();
+
+            foreach (Control item in pnEditHint.Controls) {
+                item.Show();
+            }
         }
 
         public void StopEditMessage() {
             _CurEditingMsgId = null;
             tbMessage.Text = string.Empty;
-            pnEditHint.Hide();
+
+            foreach (Control item in pnEditHint.Controls) {
+                item.Hide();
+            }
+        }
+
+        public void CopyMessageText(Guid msgId) {
+            MessageDict.TryGetValue(msgId, out var msg);
+            Clipboard.SetText(msg?.Text ?? string.Empty);
         }
         #endregion
         #endregion
@@ -241,6 +270,10 @@ namespace uChat_Desktop.MainApp.Grid {
             updatedData?.Data?.ForEach(x => {
                 if (x.DataType == 2)
                     RemoveMessageFromScreen(x.MessageId);
+                else if (x.DataType == 1) {
+                    MessageDict.TryGetValue(x.MessageId, out var msg);
+                    msg?.UpdateText(x.TextContent ?? string.Empty);
+                }
             });
         }
 
@@ -267,13 +300,17 @@ namespace uChat_Desktop.MainApp.Grid {
             }
         }
 
-        #region send msg actions
-        private void btnSendMsg_Click(object sender, EventArgs e) {
-            _SendMsg();
+        #region send & edit msg actions
+        private async void btnSendMsg_Click(object sender, EventArgs e) {
+            if (_CurEditingMsgId == null) await _SendMsg();
+            else await _SaveMessage((Guid)_CurEditingMsgId);
         }
 
-        private void tbMessage_KeyDown(object sender, KeyEventArgs e) {
-            if (e.KeyCode == Keys.Enter && !e.Shift) _SendMsg();
+        private async void tbMessage_KeyDown(object sender, KeyEventArgs e) {
+            if (e.KeyCode == Keys.Enter && !e.Shift) {
+                if (_CurEditingMsgId == null) await _SendMsg();
+                else await _SaveMessage((Guid)_CurEditingMsgId);
+            }
         }
         #endregion
 

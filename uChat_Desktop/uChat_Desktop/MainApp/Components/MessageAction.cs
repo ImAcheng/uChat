@@ -33,6 +33,7 @@ namespace uChat_Desktop.MainApp.Components {
         }
 
         private void btnEdit_Click(object sender, EventArgs e) {
+            ChatDisplay.Instance.StartEditMessage(TargetId);
             ChatDisplay.Instance.CloseMessageAction();
         }
 
@@ -44,6 +45,11 @@ namespace uChat_Desktop.MainApp.Components {
 
         private void btnCpyID_Click(object sender, EventArgs e) {
             Clipboard.SetText(TargetId.ToString());
+            ChatDisplay.Instance.CloseMessageAction();
+        }
+
+        private void btnCopyText_Click(object sender, EventArgs e) {
+            ChatDisplay.Instance.CopyMessageText(TargetId);
             ChatDisplay.Instance.CloseMessageAction();
         }
     }

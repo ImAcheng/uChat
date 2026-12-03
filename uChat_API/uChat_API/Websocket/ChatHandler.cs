@@ -115,6 +115,7 @@ namespace uChat_API.Websocket {
                     break;
 
                 case "edit_message":
+                    await EditMessage(ws, db, request);
                     break;
 
                 case "get_chat_update":
@@ -232,50 +233,6 @@ namespace uChat_API.Websocket {
                 Action = ChatWSActionType.NewMessages,
                 Data = result
             });
-
-            #region old logic
-            // when ChatID & ChatMemberId is null
-            // it means user is not in a chat (technically)
-            // so we only return new message data
-            // otherwise we return all stuff
-            // 
-            // var newMessages = await db.ChatMessage
-            //         .AsNoTracking()
-            //         .Where(x =>
-            //             x.ChatRoom.ChatRoomMembers.Any(m =>
-            //                 m.AccountId == data.AccountId) &&
-            //             x.CreateDateTime >= data.LastReadTime)
-            //         .OrderBy(x => x.CreateDateTime)
-            //         .Select(x => new MessageDTO(
-            //             x,
-            //             (x.ChatRoomMember != null ?
-            //                 x.ChatRoomMember.Account.Username : "Server Member")
-            //         ))
-            //         .ToListAsync();
-            // 
-            // await SendDataBack(ws, new ChatWSResult() {
-            //     Success = true,
-            //     Action = ChatWSActionType.NewMessages,
-            //     Data = newMessages
-            // });
-            // 
-            // if (data.ChatId == null) return;
-            // 
-            // var newUpdates = await db.ChatMessage
-            //     .AsNoTracking()
-            //     .Where(x =>
-            //             x.ChatRoomId == data.ChatId &&
-            //             x.UpdateDateTime > data.LastReadTime &&
-            //             x.ModifyStatus != 0)
-            //     .Select(x => new MessageDTO(x, x.ChatRoomMember.Nickname ?? x.ChatRoomMember.Account.Username))
-            //     .ToListAsync();
-            // 
-            // await SendDataBack(ws, new ChatWSResult() {
-            //     Success = true,
-            //     Action = ChatWSActionType.UpdateMessages,
-            //     Data = newUpdates
-            // });
-            #endregion
         }
 
         private async Task GetMessageUpdates(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
@@ -343,6 +300,45 @@ namespace uChat_API.Websocket {
             try {
                 target.ModifyStatus = 2;
                 target.UpdateDateTime = DateTimeOffset.Now;
+                await db.SaveChangesAsync();
+            }
+            catch {
+                await SendDataBack(ws, new ChatWSResult() {
+                    Success = false,
+                    Action = ChatWSActionType.UpdateMessages,
+                    Message = "DB_SAVE_FAILED"
+                });
+            }
+
+            await SendDataBack(ws, new ChatWSResult() {
+                Success = true,
+                Action = ChatWSActionType.UpdateMessages
+            });
+        }
+
+        private async Task EditMessage(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
+            Guid? chatId = data.ChatId, senderId = data.ChatMemberId, msgId = data.MessageId;
+            var text = data.MessageContext;
+
+            try {
+                var target = await db.ChatMessage
+                        .FirstOrDefaultAsync(x => x.ChatRoomId == chatId &&
+                                                  x.ChatRoomMemberId == senderId &&
+                                                  x.ChatMessageId == msgId);
+
+                if (target == null) {
+                    await SendDataBack(ws, new ChatWSResult() {
+                        Success = false,
+                        Action = ChatWSActionType.UpdateMessages,
+                        Message = "NO_ACCESS"
+                    });
+
+                    return;
+                }
+
+                target.TextContent = text;
+                target.UpdateDateTime = DateTimeOffset.Now;
+                target.ModifyStatus = 1;
                 await db.SaveChangesAsync();
             }
             catch {

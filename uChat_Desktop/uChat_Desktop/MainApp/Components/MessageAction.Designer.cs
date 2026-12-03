@@ -28,6 +28,7 @@
             btnDelete = new AntdUI.Button();
             btnEdit = new AntdUI.Button();
             btnReply = new AntdUI.Button();
+            btnCopyText = new AntdUI.Button();
             pnBack.SuspendLayout();
             SuspendLayout();
             // 
@@ -36,6 +37,7 @@
             pnBack.Back = Color.FromArgb(60, 60, 60);
             pnBack.BorderWidth = 1F;
             pnBack.Controls.Add(btnCpyID);
+            pnBack.Controls.Add(btnCopyText);
             pnBack.Controls.Add(btnDelete);
             pnBack.Controls.Add(btnEdit);
             pnBack.Controls.Add(btnReply);
@@ -54,7 +56,7 @@
             btnCpyID.Font = new Font("Microsoft JhengHei UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 136);
             btnCpyID.ForeColor = Color.White;
             btnCpyID.IconSvg = "InfoCircleOutlined";
-            btnCpyID.Location = new Point(6, 156);
+            btnCpyID.Location = new Point(6, 206);
             btnCpyID.Name = "btnCpyID";
             btnCpyID.Size = new Size(188, 50);
             btnCpyID.TabIndex = 3;
@@ -103,6 +105,20 @@
             btnReply.Text = "Reply";
             btnReply.Click += btnReply_Click;
             // 
+            // btnCopyText
+            // 
+            btnCopyText.DefaultBack = Color.FromArgb(60, 60, 60);
+            btnCopyText.Dock = DockStyle.Top;
+            btnCopyText.Font = new Font("Microsoft JhengHei UI", 12F, FontStyle.Bold, GraphicsUnit.Point, 136);
+            btnCopyText.ForeColor = Color.White;
+            btnCopyText.IconSvg = "CopyOutlined";
+            btnCopyText.Location = new Point(6, 156);
+            btnCopyText.Name = "btnCopyText";
+            btnCopyText.Size = new Size(188, 50);
+            btnCopyText.TabIndex = 4;
+            btnCopyText.Text = "Copy Text";
+            btnCopyText.Click += btnCopyText_Click;
+            // 
             // MessageAction
             // 
             AutoScaleDimensions = new SizeF(10F, 20F);
@@ -123,5 +139,6 @@
         private AntdUI.Button btnEdit;
         private AntdUI.Button btnDelete;
         private AntdUI.Button btnCpyID;
+        private AntdUI.Button btnCopyText;
     }
 }
