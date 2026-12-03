@@ -1,11 +1,9 @@
-﻿using uChat_Desktop.DataModel;
-using uChat_Desktop.Extention;
+﻿using uChat_Desktop.Extention;
 using uChat_Desktop.MainApp.Components;
 using uChat_Desktop.Service;
 
 namespace uChat_Desktop.MainApp.Grid {
     public partial class FriendAndSearch : UserControl {
-        private readonly AccountDTO _CurAccount;
 
         public FriendAndSearch() {
             InitializeComponent();
@@ -16,20 +14,11 @@ namespace uChat_Desktop.MainApp.Grid {
                 FormMain.instance.Close();
                 return;
             }
-
-            _CurAccount = AccountService.LoggedAccount;
         }
 
-        private FriendDisplay frdDisplay;
-
-        private System.Windows.Forms.Timer RenderTimer = new System.Windows.Forms.Timer() {
-            Interval = 16,
-            Enabled = true
-        };
+        private System.Windows.Forms.Timer RenderTimer = new() { Interval = 16, Enabled = true };
 
         private void FriendAndSearch_Load(object sender, EventArgs e) {
-            frdDisplay = new FriendDisplay(_CurAccount.AccountId);
-
             RenderTimer.Tick += (_, _) => {
                 bool defaultSet = false, highLightSet = false;
                 foreach (UserResultRow item in panelFrdOrSrch.Controls.OfType<UserResultRow>()) {
@@ -38,8 +27,8 @@ namespace uChat_Desktop.MainApp.Grid {
                         highLightSet = true;
                     }
                     else if (item.HighLighted) {
-                        item.SetDefault();
-                        defaultSet = true;
+                        if (item.SetDefault())
+                            defaultSet = true;
                     }
 
                     if (defaultSet & highLightSet) break;

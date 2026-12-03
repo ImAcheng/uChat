@@ -180,20 +180,20 @@ namespace uChat_Desktop.Service {
             });
         }
 
-        private static DateTimeOffset _LastChatRequestTime = DateTimeOffset.Now;
+        private static DateTimeOffset _PrevNewMsgTime = DateTimeOffset.Now;
         public static async Task<ChatWSResult?> GetMessages(Guid? chatId, Guid? memberId) {
-            var response = await SendRequest(new ChatWSRequest {
+            var resp = await SendRequest(new ChatWSRequest {
                 AccountId = AccountService.LoggedAccount!.AccountId,
                 ChatId = chatId,
                 ChatMemberId = memberId,
                 RequestType = "get_new",
-                LastReadTime = _LastChatRequestTime
+                LastReadTime = _PrevNewMsgTime
             });
 
-            if (response?.Success == true)
-                _LastChatRequestTime = DateTimeOffset.Now;
+            if (resp?.Success == true)
+                _PrevNewMsgTime = DateTimeOffset.Now;
 
-            return response;
+            return resp;
         }
 
         public static async Task DeleteMessage(Guid chatId, Guid msgId, Guid senderId) {
@@ -204,6 +204,22 @@ namespace uChat_Desktop.Service {
                 ChatMemberId = senderId,
                 RequestType = "del_message"
             });
+        }
+
+        private static DateTimeOffset _PrevMsgUpdTime = DateTimeOffset.Now;
+        public static async Task<ChatWSResult?> GetMessageUpdates(Guid chatId, Guid memberId) {
+            var resp = await SendRequest(new ChatWSRequest() {
+                AccountId = AccountService.LoggedAccount!.AccountId,
+                ChatId = chatId,
+                ChatMemberId = memberId,
+                RequestType = "get_update",
+                LastReadTime = _PrevMsgUpdTime
+            });
+
+            if (resp?.Success == true)
+                _PrevMsgUpdTime = DateTimeOffset.Now;
+
+            return resp;
         }
     }
 

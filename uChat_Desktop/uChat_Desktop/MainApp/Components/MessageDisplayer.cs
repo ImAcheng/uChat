@@ -1,36 +1,39 @@
 ﻿using uChat_Desktop.Extention;
 using uChat_Desktop.MainApp.Grid;
+using uChat_Desktop.Service;
 
 namespace uChat_Desktop.MainApp.Components {
     public partial class MessageDisplayer : UserControl {
         public Guid MessageId;
         public Guid SenderId;
-        private string _Username;
+        public string Username;
         public DateTimeOffset SendTime;
         public bool UseContinue;             // to represent it's the first text in one message section or not
-        private string? _Text;
-        // private List<Bitmap>? _Image;
+        public string? Text;
+        public List<Bitmap>? Images;
         private bool _InBuffer;
         public readonly int ObjectIndex;    // represent it's index listed in view
 
+        #region color board
         private static readonly Color _NormalColor = Color.White;
         private static readonly Color _InBufColor = Color.Gray;
         private static readonly Color _FailedColor = Color.Red;
         private static readonly Color _HoverBack = Color.FromArgb(72, 72, 72);
         private static readonly Color _DefaultBack = Color.FromArgb(64, 64, 64);
+        #endregion
 
         public MessageDisplayer(Guid messageId, Guid senderId, string username, DateTimeOffset sendTime,
-                                bool useContinue, int objIndex, string? text = null, List<Bitmap>? images = null, 
+                                bool useContinue, int objIndex, string? text = null, List<Bitmap>? images = null,
                                 bool inBuffer = false) {
 
             InitializeComponent();
 
             MessageId = messageId;
             SenderId = senderId;
-            _Username = username;
+            Username = username;
             SendTime = sendTime;
             UseContinue = useContinue;
-            _Text = text;
+            Text = text;
             // _Image = images;
             _InBuffer = inBuffer;
 
@@ -39,17 +42,27 @@ namespace uChat_Desktop.MainApp.Components {
 
         private void MessageDisplayer_Load(object sender, EventArgs e) {
             try {
-                lbUsername.Text = _Username;
-                lbMessage.Text = _Text;
+                lbUsername.Text = Username;
+                lbMessage.Text = Text;
                 lbTime.Text = SendTime.ToFormat();
-            } 
+            }
             catch {
                 UpdateText("Unable to load this message");
                 SetSendingStatus(false);
             }
-            
+
             if (_InBuffer) lbMessage.ForeColor = _InBufColor;
             SetContinueTo(UseContinue);
+
+            // events
+            this.MouseDown += (e, v) => {
+                if (v.Button == MouseButtons.Right)
+                    ChatDisplay.Instance.ShowMessageAction(MessageId!, SenderId);
+
+                if (v.Button == MouseButtons.Left)
+                    ChatDisplay.Instance.CloseMessageAction();
+            };
+
             _AddEvent(this.Controls);
         }
 
@@ -63,7 +76,7 @@ namespace uChat_Desktop.MainApp.Components {
         }
 
         public void UpdateText(string text) {
-            _Text = text;
+            Text = text;
             lbMessage.Text = text;
             UpdateHeight();
         }

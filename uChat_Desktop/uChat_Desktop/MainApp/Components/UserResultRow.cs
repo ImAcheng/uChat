@@ -21,7 +21,7 @@ namespace uChat_Desktop.MainApp.Components {
             SetDefault();
         }
 
-        public bool HighLighted = false;
+        public bool HighLighted = false, ForcedHighLight = false;
 
         public void SetHighlight() {
             SetColor(this, _HoverBack);
@@ -29,10 +29,14 @@ namespace uChat_Desktop.MainApp.Components {
             HighLighted = true;
         }
 
-        public void SetDefault() {
+        public bool SetDefault() {
+            if (!ForcedHighLight) return false;
+
             SetColor(this, _DefaultBack);
             panel1.Hide();
             HighLighted = false;
+
+            return true;
         }
 
         private void SetColor(Control control, Color color) {
@@ -46,9 +50,16 @@ namespace uChat_Desktop.MainApp.Components {
         }
 
         private async void btnGoMsg_Click(object sender, EventArgs e) {
+            ForcedHighLight = true;
+            btnGoMsg.Loading = true;
+
             var chat = await ChatService.OpenChatFromUser(_ID);
 
-            if (chat == null) return;
+            if (chat == null) {
+                uDebugger.Print("Can't get chat!");
+                return;
+            }
+
             if (chat.Chat == null) {
                 uMessageBox.Show(FormMain.instance, chat.Message, TType.Error);
                 return;

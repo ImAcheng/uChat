@@ -10,9 +10,9 @@ namespace uChat_Desktop.MainApp.Grid {
         private readonly string _Name;  // represent the chat name
 
         private List<MessageDisplayer> MessageList = new();
-        private Dictionary<Guid, MessageDisplayer> MessageDict = new Dictionary<Guid, MessageDisplayer>();
-        private System.Windows.Forms.Timer _RenderTimer = new();
-        private System.Windows.Forms.Timer _UpdateTimer = new();
+        private Dictionary<Guid, MessageDisplayer> MessageDict = new();
+        private System.Windows.Forms.Timer _RenderTimer = new() { Interval = 16, Enabled = true };
+        private System.Windows.Forms.Timer _UpdateTimer = new() { Interval = 500, Enabled = true };
 
         public static ChatDisplay Instance;
 
@@ -28,7 +28,17 @@ namespace uChat_Desktop.MainApp.Grid {
             lbName.Text = _Name;
             tbMessage.Multiline = true;
 
-            _RenderTimer.Interval = 50;
+            // load history
+            var history = await ChatService.LoadHistory(ChatId);
+            panelMessages.SuspendLayout();
+            foreach (var x in history?.Data ?? []) {
+                AddMessage(x.MessageId, x.SenderId, x.SenderName, x.CreateDateTime, x.TextContent, useSuspend: false);
+            }
+            panelMessages.ScrollControlIntoView(_PrevAddedMsg);
+            panelMessages.ResumeLayout(true);
+
+
+            // event
             _RenderTimer.Tick += (_, _) => {
                 bool defaultSet = false, highLightSet = false;
                 foreach (MessageDisplayer item in panelMessages.Controls.OfType<MessageDisplayer>()) {
@@ -45,30 +55,25 @@ namespace uChat_Desktop.MainApp.Grid {
                     if (defaultSet & highLightSet) break;
                 }
             };
-            _RenderTimer.Enabled = true;
 
-            _AddEvent(this.Controls);
-
-            // load history
-            var history = await ChatService.LoadHistory(ChatId);
-            panelMessages.SuspendLayout();
-            foreach (var x in history?.Data ?? []) {
-                AddMessage(x.MessageId, x.SenderId, x.SenderName, x.CreateDateTime, x.TextContent, useSuspend: false);
-            }
-            panelMessages.ScrollControlIntoView(_PrevAddedMsg);
-            panelMessages.ResumeLayout(true);
-
-            _UpdateTimer.Interval = 1000;
             _UpdateTimer.Tick += _UpdateTimer_Tick;
-            _UpdateTimer.Enabled = true;
+            _AddEvent(this.Controls);
         }
 
         #region functions
+        public void FullDispose() {
+            this.Dispose();
+            MessageDict.Clear();
+            panelMessages.Controls.Clear();
+            _RenderTimer.Dispose();
+            _UpdateTimer.Dispose();
+        }
+
         private DateTime _StartSendingTime = DateTime.Now;
         private int _SendingTime = 0;
         private async void _SendMsg() {
             // Force stop when users send too fast
-            if (DateTime.Now - _StartSendingTime >= TimeSpan.FromSeconds(1.25)) {
+            if (DateTime.Now - _StartSendingTime >= TimeSpan.FromSeconds(2)) {
                 _StartSendingTime = DateTime.Now;
                 _SendingTime = 0;
             }
@@ -100,7 +105,6 @@ namespace uChat_Desktop.MainApp.Grid {
                 msgObj?.SetSendingStatus(true);
         }
 
-        #region Message Action
         MessageDisplayer? _PrevAddedMsg = null;
         public void AddMessage(Guid msgId, Guid senderId, string senderName, DateTimeOffset sendTime,
                                string? text, bool inBuffer = false,
@@ -148,14 +152,23 @@ namespace uChat_Desktop.MainApp.Grid {
                 panelMessages.ResumeLayout(true);
         }
 
+        #region Message Action
         MessageAction? _msgAct;
         public void ShowMessageAction(Guid msgID, Guid senderId) {
             _msgAct?.Dispose();
 
+            var pos = this.PointToClient(Cursor.Position);
+
             _msgAct = new(msgID, senderId, senderId == _CurMemberId) {
-                Location = this.PointToClient(Cursor.Position),
                 Parent = this
             };
+
+            int posX = pos.X + _msgAct.Width >= this.Right ?
+                    this.Right - _msgAct.Width : pos.X;
+            int posY = pos.Y + _msgAct.Height >= this.Bottom ?
+                    this.Bottom - _msgAct.Height : pos.Y;
+
+            _msgAct.Location = new Point(posX, posY);
 
             _msgAct.Show();
             _msgAct.BringToFront();
@@ -167,6 +180,8 @@ namespace uChat_Desktop.MainApp.Grid {
         }
 
         public void RemoveMessageFromScreen(Guid msgId) {
+            uDebugger.Print($"Try to remove {msgId}");
+
             MessageDict.TryGetValue(msgId, out var msg);
             if (msg == null) return;
             int idx = msg.MakeInvisible();
@@ -189,32 +204,44 @@ namespace uChat_Desktop.MainApp.Grid {
 
             panelMessages.ResumeLayout(true);
         }
+
+        private Guid? _CurEditingMsgId;
+        public void StartEditMessage(Guid msgId) {
+            uDebugger.Print("Start editing message.");
+
+            MessageDict.TryGetValue(msgId, out var msg);
+            if (msg == null) return;
+
+            _CurEditingMsgId = msgId;
+            tbMessage.Text = msg.Text ?? string.Empty;
+            pnEditHint.Show();
+        }
+
+        public void StopEditMessage() {
+            _CurEditingMsgId = null;
+            tbMessage.Text = string.Empty;
+            pnEditHint.Hide();
+        }
         #endregion
         #endregion
 
         private async void _UpdateTimer_Tick(object? sender, EventArgs e) {
+            // deal with new messages
             var newData = await ChatService.GetMessages(ChatId, _CurMemberId);
             newData?.Data?.ForEach(x => {
-                // if update time is null then it must be a new message
-                if (x.UpdateDateTime == null) {
-                    AddMessage(x.MessageId, x.SenderId, x.SenderName, x.CreateDateTime, x.TextContent, bringToFront: true);
+                AddMessage(x.MessageId, x.SenderId, x.SenderName, x.CreateDateTime, x.TextContent, bringToFront: true);
 
-                    if (IsScrollAtBottom()) {
-                        panelMessages.ScrollControlIntoView(_PrevAddedMsg);
-                    }
-                }
-                else {
-
+                if (IsScrollAtBottom()) {
+                    panelMessages.ScrollControlIntoView(_PrevAddedMsg);
                 }
             });
-        }
 
-        public void FullDispose() {
-            this.Dispose();
-            MessageDict.Clear();
-            panelMessages.Controls.Clear();
-            _RenderTimer.Dispose();
-            _UpdateTimer.Dispose();
+            // deal with updated data
+            var updatedData = await ChatService.GetMessageUpdates(ChatId, _CurMemberId);
+            updatedData?.Data?.ForEach(x => {
+                if (x.DataType == 2)
+                    RemoveMessageFromScreen(x.MessageId);
+            });
         }
 
         // check if the chat panel is at bottom (user view)
@@ -259,5 +286,9 @@ namespace uChat_Desktop.MainApp.Grid {
             panelMessages.ResumeLayout(true);
         }
         #endregion
+
+        private void llbCancelEdit_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
+            StopEditMessage();
+        }
     }
 }

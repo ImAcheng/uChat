@@ -286,7 +286,7 @@ namespace uChat_API.Websocket {
             var result = await db.ChatMessage
                     .AsNoTracking()
                     .Where(x => x.ChatRoomId == chatId &&
-                                x.ChatRoom.ChatRoomMembers.Any(m => m.ChatRoomMemberId == memberId) &&
+                                x.ChatRoom.ChatRoomMembers.Any(x => x.ChatRoomMemberId == memberId) &&
                                 x.UpdateDateTime >= lastTime)
                     .Select(x => new MessageDTO(x, x.ChatRoomMember!.Account.Username))
                     .ToListAsync();
@@ -342,6 +342,7 @@ namespace uChat_API.Websocket {
 
             try {
                 target.ModifyStatus = 2;
+                target.UpdateDateTime = DateTimeOffset.Now;
                 await db.SaveChangesAsync();
             }
             catch {
