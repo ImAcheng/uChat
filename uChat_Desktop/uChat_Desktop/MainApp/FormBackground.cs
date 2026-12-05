@@ -12,10 +12,11 @@ namespace uChat_Desktop.MainApp {
             InitializeComponent();
         }
 
-        private System.Windows.Forms.Timer ApiChecksTimer = new() { Interval = 5000 };
+        private System.Windows.Forms.Timer ApiChecksTimer = new() { Interval = 10000 };
         private System.Windows.Forms.Timer AnimationTimer = new() { Interval = 500 };
-        private System.Windows.Forms.Timer IpInputTimer = new() { Interval = 1000 };
+        private System.Windows.Forms.Timer IpInputTimer = new() { Interval = 500 };
 
+        public static FormBackground Instance;
         private FormMain? formMain;
 
         // to store if app was started already to prevent re-open a new window
@@ -24,6 +25,8 @@ namespace uChat_Desktop.MainApp {
         private string _SubText = "";
 
         private async void FormBackground_Load(object sender, EventArgs e) {
+            Instance = this;
+
             FileService.Init();
 
             ApiChecksTimer.Tick += ApiChecksTimer_Tick;
@@ -32,17 +35,23 @@ namespace uChat_Desktop.MainApp {
 
             _AddDraggingEvent(this.Controls);
 
-            string ipFileFp = FileService.MakePath(FileService.GetPathOf(FileService.CommanPath.Server));
+            // load connection config
+            string ipFileFp = FileService.GetPathOf(FileService.CommanPath.Server);
             if (FileService.ConfirmFile(ipFileFp)) {
-                using var sw = new StreamReader(ipFileFp);
-                var ipCtx = await sw.ReadLineAsync();
-                ipCtx = ipCtx?.Trim();
+                try {
+                    using var sw = new StreamReader(ipFileFp);
+                    var ipCtx = await sw.ReadLineAsync();
+                    ipCtx = ipCtx?.Trim();
 
-                if (!string.IsNullOrWhiteSpace(ipCtx)) {
-                    ApiService.ApiAddress = ipCtx!;
-                    ApiService.RestApiUri = new($"http://{ipCtx!}");
-                    ApiService.ApiClient = new() { BaseAddress = ApiService.RestApiUri };
-                    tbIP.Text = ipCtx;
+                    if (!string.IsNullOrWhiteSpace(ipCtx)) {
+                        ApiService.ApiAddress = ipCtx!;
+                        ApiService.RestApiUri = new($"http://{ipCtx!}");
+                        ApiService.ApiClient = new() { BaseAddress = ApiService.RestApiUri };
+                        tbIP.Text = ipCtx;
+                    }
+                }
+                catch (Exception ex) {
+                    uDebugger.Print($"Exception(s) occurred while loading connection config.\n{ex.Message}");
                 }
             }
 
@@ -129,6 +138,7 @@ namespace uChat_Desktop.MainApp {
         #endregion
 
         public async void RestartApp() {
+            _IsAppStarted = false;
             formMain?.Dispose();
             formMain = null;
             await _StartApp();
@@ -244,20 +254,29 @@ namespace uChat_Desktop.MainApp {
             }
             catch {
                 tbIP.Status = TType.Error;
+                btnStartConnect.Enabled = false;
                 return;
             }
 
             tbIP.Status = TType.Success;
+            btnStartConnect.Enabled = true;
 
-            var fp = FileService.MakePath(FileService.GetPathOf(FileService.CommanPath.Server));
-            FileService.ConfirmFile(fp);
-            using var sr = new StreamWriter(fp);
-            await sr.WriteLineAsync(target);
+            // save current ip to config
+            try {
+                var fp = FileService.GetPathOf(FileService.CommanPath.Server);
+                FileService.ConfirmFile(fp);
+                using var sr = new StreamWriter(fp);
+                await sr.WriteLineAsync(target);
+            }
+            catch (Exception ex) {
+                uDebugger.Print($"Exception(s) occurred while saving connection config.\n{ex.Message}");
+            }
         }
 
         private void tbIP_TextChanged(object sender, EventArgs e) {
             _IpUpdated = false;
             tbIP.Status = TType.Info;
+            btnStartConnect.Enabled = false;
             IpInputTimer.Stop();
             IpInputTimer.Start();
         }

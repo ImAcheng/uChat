@@ -19,10 +19,10 @@ namespace uChat_Desktop.Login.Creates {
             string nickname = tbNickname.Text.Trim();
             byte gender = (byte)(cbGender.Items.IndexOf(cbGender.SelectedValue) % 256); // to prevent some genius from doing sth amazing
 
-            var result = await AccountService.CallCreateAccount(new CreateAccountRequest() {
+            var result = await AccountService.CreateAccount(new CreateAccountRequest() {
                 username = FormCreateAccount.Instance._Username,
                 nickname = nickname.Length == 0 ? null : nickname,
-                password = FormCreateAccount.Instance._Password,
+                password = AccountService.SHA256Hash(FormCreateAccount.Instance._Password),
                 genderCode = gender
             });
 

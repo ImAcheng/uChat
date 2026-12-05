@@ -28,8 +28,8 @@ namespace uChat_Desktop.Service {
             ConfirmDir(MakePath("Chat"));
         }
 
-        public static string[] GetPathOf(CommanPath cp) {
-            return _Path[cp];
+        public static string GetPathOf(CommanPath cp) {
+            return MakePath(_Path[cp]);
         }
 
         /// <summary>

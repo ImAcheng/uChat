@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http.HttpResults;
+﻿using BCrypt.Net;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Text.RegularExpressions;
@@ -40,7 +40,7 @@ namespace uChat_API.Controllers {
             if (_account == null)
                 return NotFound(new { success = false, message = AccountMessage.AccountNotFound });
 
-            if (_account.Password.CompareTo(password) != 0)
+            if (!BCrypt.Net.BCrypt.Verify(password, _account.Password))
                 return BadRequest(new { success = false, message = AccountMessage.IncorrectPassword });
 
             var _accDto = new AccountDTO(_account);
@@ -62,7 +62,7 @@ namespace uChat_API.Controllers {
             try {
                 _account = await _db.Account
                     .AsNoTracking()
-                    .FirstOrDefaultAsync(x => x.AccountId == data.accountId && x.Password == data.password);
+                    .FirstOrDefaultAsync(x => x.AccountId == data.accountId);
             }
             catch {
                 return StatusCode(503, new { success = false, message = "DB_DIED" });
@@ -70,6 +70,9 @@ namespace uChat_API.Controllers {
 
             if (_account == null)
                 return NotFound(new { success = false, message = AccountMessage.AccountNotFound });
+
+            if (!BCrypt.Net.BCrypt.Verify(data.password, _account.Password))
+                return BadRequest(new { success = false, message = AccountMessage.IncorrectPassword });
 
             var _accDto = new AccountDTO(_account);
 
@@ -104,7 +107,7 @@ namespace uChat_API.Controllers {
                 AccountId = Guid.NewGuid(),
                 Email = $"{username}@noemail.now",
                 Username = username,
-                Password = password,
+                Password = BCrypt.Net.BCrypt.HashPassword(password),
                 Nickname = nickname,
                 AccountBio = null,
                 GenderCode = gender,

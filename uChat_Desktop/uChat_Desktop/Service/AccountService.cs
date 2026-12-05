@@ -10,6 +10,7 @@ using YamlDotNet.Serialization.NamingConventions;
 using System.Net.WebSockets;
 using uChat_Desktop.Extention;
 using uChat_Desktop.Login;
+using System.Security.Cryptography;
 
 namespace uChat_Desktop.Service {
     public interface AccountService {
@@ -49,12 +50,31 @@ namespace uChat_Desktop.Service {
 
         public static async Task Logout() {
             LoggedAccount = null;
-            string fp = FileService.MakePath(FileService.GetPathOf(FileService.CommanPath.AccountConfig));
+            string fp = FileService.GetPathOf(FileService.CommanPath.AccountConfig);
 
             if (File.Exists(fp)) {
-                using var sr = new StreamWriter(fp);
-                await sr.WriteAsync("");
+                try {
+                    using var sr = new StreamWriter(fp);
+                    await sr.WriteAsync("");
+                }
+                catch (Exception ex) {
+                    uDebugger.Print($"Exception(s) occurred while clearing account config.\n{ex.Message}");
+                }
             }
+        }
+
+        public static string SHA256Hash(string rawString) {
+            byte[] bytes = Encoding.UTF8.GetBytes(rawString);
+
+            var strBuilder = new StringBuilder();
+            using var sha256 = SHA256.Create();
+            var data = sha256.ComputeHash(bytes);
+
+            foreach (var b in data) {
+                strBuilder.Append(b.ToString("x2"));
+            }
+
+            return strBuilder.ToString();
         }
 
         // APIs
@@ -65,6 +85,8 @@ namespace uChat_Desktop.Service {
         /// return an AccountResult(bool success, string message, AccountDTO? account)
         /// </summary>
         public static async Task<AccountResult?> LoginTo(string username, string password) {
+            password = SHA256Hash(password);
+
             if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password)) {
                 return new AccountResult() {
                     success = false,
@@ -153,14 +175,9 @@ namespace uChat_Desktop.Service {
         /// <summary>
         ///     Call api to create an account.
         /// </summary>
-        public static async Task<AccountResult?> CallCreateAccount(CreateAccountRequest rq) {
+        public static async Task<AccountResult?> CreateAccount(CreateAccountRequest rq) {
             try {
                 using var resp = await ApiService.ApiClient.PostAsJsonAsync("api/account/create", rq);
-
-                /*
-                if (!resp.IsSuccessStatusCode)
-                    Notification.error(FormMain.instance, "uChat", resp.StatusCode.ToString() + await resp.Content.ReadAsStringAsync());
-                */
 
                 var content = await resp.Content.ReadFromJsonAsync<AccountResult>();
 
@@ -229,18 +246,17 @@ namespace uChat_Desktop.Service {
         /// return a string gets from Langs.resx
         /// return the key itself when not found
         /// </summary>
-        private static string _GetMessage(string? key) {
-            if (key == null) return Langs.data_failed;
+        private static Dictionary<string, string> dict = new Dictionary<string, string>() {
+            { "EMPTY_DATA", Langs.uname_pwd_empty },
+            { "ACC_NOT_FOUND", Langs.acc_not_found },
+            { "PWD_FAIL", Langs.pwd_failed },
+            { "BAD_EMAIL", Langs.bad_email },
+            { "EXISTED_DATA", Langs.acc_existed },
+            { "OK", "OK" },
+            { "BAD_USERNAME", Langs.bad_username }
+        };
 
-            Dictionary<string, string> dict = new Dictionary<string, string>() {
-                { "EMPTY_DATA", Langs.uname_pwd_empty },
-                { "ACC_NOT_FOUND", Langs.acc_not_found },
-                { "PWD_FAIL", Langs.pwd_failed },
-                { "BAD_EMAIL", Langs.bad_email },
-                { "EXISTED_DATA", Langs.acc_existed },
-                { "OK", "OK" },
-                { "BAD_USERNAME", Langs.bad_username }
-            };
+        private static string _GetMessage(string? key) {
 
             if (dict.TryGetValue(key, out var val))
                 return val;

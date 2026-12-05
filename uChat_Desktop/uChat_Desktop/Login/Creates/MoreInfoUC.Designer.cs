@@ -95,6 +95,11 @@
             // 
             // cbGender
             // 
+            cbGender.BackColor = Color.FromArgb(60, 60, 60);
+            cbGender.BorderWidth = 1F;
+            cbGender.DefaultBack = Color.FromArgb(60, 60, 60);
+            cbGender.DisplayStyle = AntdUI.TButtonDisplayStyle.Text;
+            cbGender.ForeColor = Color.White;
             cbGender.Items.AddRange(new object[] { "Male", "Female", "Crossaint", "Rather not to say" });
             cbGender.Location = new Point(131, 203);
             cbGender.Name = "cbGender";

@@ -89,8 +89,11 @@
             // tbIP
             // 
             tbIP.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            tbIP.BackColor = Color.FromArgb(60, 60, 60);
+            tbIP.ForeColor = Color.White;
             tbIP.Location = new Point(11, 282);
             tbIP.Name = "tbIP";
+            tbIP.PlaceholderColor = Color.Gray;
             tbIP.PlaceholderText = "Please enter your server IP";
             tbIP.Size = new Size(262, 55);
             tbIP.TabIndex = 2;

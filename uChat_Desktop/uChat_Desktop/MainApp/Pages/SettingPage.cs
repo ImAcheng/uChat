@@ -24,7 +24,7 @@ namespace uChat_Desktop.MainApp.Pages {
 
             await AccountService.Logout();
 
-            FormMain.instance.Close();
+            FormBackground.Instance.RestartApp();
         }
 
         private void btnCloseThis_Click(object sender, EventArgs e) {

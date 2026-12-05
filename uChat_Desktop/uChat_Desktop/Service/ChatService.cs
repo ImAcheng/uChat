@@ -117,8 +117,11 @@ namespace uChat_Desktop.Service {
             }
         }
 
+        /// <summary>
+        /// Send request to api's chat websocket.
+        /// This method works with lock, which avoids data problems.
+        /// </summary>
         private static async Task<ChatWSResult?> SendRequest(ChatWSRequest request) {
-
             await _wsLock.WaitAsync();
 
             TaskCompletionSource<ChatWSResult?>? tcs = null;
