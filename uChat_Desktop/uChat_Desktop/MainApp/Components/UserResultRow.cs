@@ -30,7 +30,7 @@ namespace uChat_Desktop.MainApp.Components {
         }
 
         public bool SetDefault() {
-            if (!ForcedHighLight) return false;
+            if (ForcedHighLight) return false;
 
             SetColor(this, _DefaultBack);
             panel1.Hide();

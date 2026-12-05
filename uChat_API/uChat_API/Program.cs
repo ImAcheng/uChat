@@ -63,42 +63,55 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllers();
 
-// Test if server is connectable
+bool useOldChecker = false;
+
 var prop = PropertiesManager.Properties;
 string svrConnStr = $"Data Source={prop["dbDataSource"]};" +
                 $"Integrated Security={prop["dbIntegratedSecurity"]};" +
                 $"Encrypt={prop["dbEncrypt"]};" +
                 $"TrustServerCertificate={prop["dbTrustServerCertificate"]};";
-try {
-    using var sqlConn = new SqlConnection(svrConnStr);
-    sqlConn.Open();
-}
-catch (Exception ex) {
-    uPrint.Error(true, $"Cannot open connection to the SQL Server ({ex.Message})");
-    Console.ReadKey(true);
-    return;
-}
-
-// Test if target db is connectable
 string dbConnStr = svrConnStr + $"Database={prop["databaseName"]}";
-try {
-    using var sqlConn = new SqlConnection(dbConnStr);
-    sqlConn.Open();
-}
-catch (Exception) {
-    uPrint.Info(true, "Target database is not exists. Creating now");
 
-    if (DbBase.TryCreateDb(svrConnStr, prop["databaseName"])) {
-        uPrint.Info(true, "Database created. Please re-open server again");
+if (useOldChecker) {
+    // Test if server is connectable
+    try {
+        using var sqlConn = new SqlConnection(svrConnStr);
+        sqlConn.Open();
     }
-    else {
-        uPrint.Error(true, $"Failed to create database. Please re-open server again");
+    catch (Exception ex) {
+        uPrint.Error(true, $"Cannot open connection to the SQL Server ({ex.Message})");
+        Console.ReadKey(true);
+        return;
     }
 
-    
-    Console.ReadKey(true);
-    return;
+    // Test if target db is connectable
+    try {
+        using var sqlConn = new SqlConnection(dbConnStr);
+        sqlConn.Open();
+    }
+    catch (Exception) {
+        uPrint.Info(true, "Target database is not exists. Creating now");
+
+        if (DbBase.TryCreateDb(svrConnStr, prop["databaseName"])) {
+            uPrint.Info(true, "Database created. Please re-open server again");
+        }
+        else {
+            uPrint.Error(true, $"Failed to create database. Please re-open server again");
+        }
+
+
+        Console.ReadKey(true);
+        return;
+    }
 }
+else {
+    bool vr = DbBase.VerifyDatabase(svrConnStr, prop["databaseName"]);
+    if (!vr) {
+        Console.ReadKey(true);
+        return;
+    }
+}
+
 
 builder.WebHost.UseUrls($"http://{prop["targetIp"]}:{prop["port"]}");
 
