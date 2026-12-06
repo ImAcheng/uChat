@@ -42,7 +42,6 @@ namespace uChat_Desktop.MainApp {
             settingPage?.Dispose();
             settingPage = null;
         }
-
         #region Window process
         // use lazy render to prevent window from dying.
         private void FormMain_ResizeBegin(object sender, EventArgs e) {

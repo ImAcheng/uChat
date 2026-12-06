@@ -30,6 +30,7 @@ namespace uChat_API.DbModel {
         /// 2: Removed
         /// </summary>
         public byte ModifyStatus { get; set; }
+        public Guid? RepliedMessageId { get; set; }
 
         public DateTimeOffset CreateDateTime { get; set; }
 

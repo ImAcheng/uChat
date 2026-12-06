@@ -275,8 +275,6 @@ namespace uChat_API {
         /// <summary>
         /// Automatically verify if the current database contained all tables / columns.
         /// If lost, auto create / add them.
-        /// Thanks ChatGPT for writing this for me.
-        /// (This part is not very important so I throw it to ChatGPT.)
         /// </summary>
         public static bool VerifyDatabase(string connStr, string dbName) {
             string stage = "Initialization";

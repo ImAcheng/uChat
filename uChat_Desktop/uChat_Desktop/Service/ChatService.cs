@@ -56,7 +56,7 @@ namespace uChat_Desktop.Service {
             }
             catch (Exception ex) {
                 uMessageBox.Show(FormMain.instance, "Unknown problem occurred. Please report it to use.\n" +
-                    $"Exception: {ex.Message}", AntdUI.TType.Error);
+                    $"Exception: {ex.Message}", TType.Error);
                 return null;
             }
         }
@@ -166,16 +166,20 @@ namespace uChat_Desktop.Service {
         }
 
         public static Task<ChatWSResult?> LoadHistory(Guid chatId) {
+            if (AccountService.LoggedAccount == null) return null;
+
             return SendRequest(new ChatWSRequest {
-                AccountId = AccountService.LoggedAccount!.AccountId,
+                AccountId = AccountService.LoggedAccount.AccountId,
                 ChatId = chatId,
                 RequestType = "open_chat"
             });
         }
 
         public static Task<ChatWSResult?> SendMessage(Guid chatId, Guid memberId, Guid messageId, string textContent) {
+            if (AccountService.LoggedAccount == null) return null;
+
             return SendRequest(new ChatWSRequest {
-                AccountId = AccountService.LoggedAccount!.AccountId,
+                AccountId = AccountService.LoggedAccount.AccountId,
                 ChatId = chatId,
                 ChatMemberId = memberId,
                 MessageId = messageId,
@@ -186,8 +190,10 @@ namespace uChat_Desktop.Service {
 
         private static DateTimeOffset _PrevNewMsgTime = DateTimeOffset.Now;
         public static async Task<ChatWSResult?> GetMessages(Guid? chatId, Guid? memberId) {
+            if (AccountService.LoggedAccount == null) return null;
+
             var resp = await SendRequest(new ChatWSRequest {
-                AccountId = AccountService.LoggedAccount!.AccountId,
+                AccountId = AccountService.LoggedAccount.AccountId,
                 ChatId = chatId,
                 ChatMemberId = memberId,
                 RequestType = "get_new",
@@ -201,6 +207,8 @@ namespace uChat_Desktop.Service {
         }
 
         public static async Task DeleteMessage(Guid chatId, Guid msgId, Guid senderId) {
+            if (AccountService.LoggedAccount == null) return;
+
             var resp = await SendRequest(new ChatWSRequest() {
                 AccountId = AccountService.LoggedAccount!.AccountId,
                 ChatId = chatId,
@@ -211,8 +219,10 @@ namespace uChat_Desktop.Service {
         }
 
         public static async Task<bool> EditMessage(Guid chatId, Guid msgId, Guid senderId, string text) {
+            if (AccountService.LoggedAccount == null) return false;
+
             var resp = await SendRequest(new ChatWSRequest() {
-                AccountId = AccountService.LoggedAccount!.AccountId,
+                AccountId = AccountService.LoggedAccount.AccountId,
                 ChatId = chatId,
                 MessageId = msgId,
                 ChatMemberId = senderId,
@@ -230,16 +240,34 @@ namespace uChat_Desktop.Service {
 
         private static DateTimeOffset _PrevMsgUpdTime = DateTimeOffset.Now;
         public static async Task<ChatWSResult?> GetMessageUpdates(Guid chatId, Guid memberId) {
+            if (AccountService.LoggedAccount == null) return null;
+
             var resp = await SendRequest(new ChatWSRequest() {
-                AccountId = AccountService.LoggedAccount!.AccountId,
+                AccountId = AccountService.LoggedAccount.AccountId,
                 ChatId = chatId,
                 ChatMemberId = memberId,
                 RequestType = "get_update",
                 LastReadTime = _PrevMsgUpdTime
             });
 
-            if (resp?.Success == true)
+            if (resp?.Success ?? false && resp?.Data.Count != 0)
                 _PrevMsgUpdTime = DateTimeOffset.Now;
+
+            return resp;
+        }
+
+        private static DateTimeOffset _PrevChatUpdTime = DateTimeOffset.Now;
+        public static async Task<ChatWSResult?> GetChatUpdate() {
+            if (AccountService.LoggedAccount == null) return null;
+
+            var resp = await SendRequest(new() {
+                AccountId = AccountService.LoggedAccount.AccountId,
+                RequestType = "get_chat_update",
+                LastReadTime = _PrevChatUpdTime
+            });
+
+            if (resp?.Success ?? false && resp.ChatData.Count != 0)
+                _PrevChatUpdTime = DateTimeOffset.Now;
 
             return resp;
         }
@@ -260,6 +288,7 @@ namespace uChat_Desktop.Service {
         public string Message { get; set; } = "OK";
         public ChatWSActionType Action { get; set; }
         public List<MessageDTO>? Data { get; set; }
+        public List<ChatDisplayDTO>? ChatData { get; set; }
     }
 
     public enum ChatWSActionType {

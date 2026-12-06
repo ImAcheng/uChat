@@ -23,7 +23,6 @@ namespace uChat_Desktop.MainApp.Pages {
             if (result != DialogResult.OK) return;
 
             await AccountService.Logout();
-
             FormBackground.Instance.RestartApp();
         }
 

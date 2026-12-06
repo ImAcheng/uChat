@@ -1,7 +1,9 @@
-﻿using uChat_Desktop.DataModel;
+﻿using AntdUI;
+using uChat_Desktop.DataModel;
 using uChat_Desktop.MainApp.Components;
 using uChat_Desktop.MainApp.Grid;
 using uChat_Desktop.Service;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace uChat_Desktop.MainApp.Pages {
     public partial class DirectMessagePage : UserControl {
@@ -17,9 +19,15 @@ namespace uChat_Desktop.MainApp.Pages {
         public ChatDisplay? _ChatPage;
 
         private Guid? _CurChatId = null;
+        private Dictionary<Guid, ChatLinkButton> CLBtnDict = new();
 
-        private System.Windows.Forms.Timer RenderTimer = new System.Windows.Forms.Timer() {
+        private System.Windows.Forms.Timer RenderTimer = new() {
             Interval = 16,
+            Enabled = true
+        };
+
+        private System.Windows.Forms.Timer UpdateTimer = new() {
+            Interval = 1000,
             Enabled = true
         };
 
@@ -35,7 +43,7 @@ namespace uChat_Desktop.MainApp.Pages {
             panelActualChats.SuspendLayout();
             if (chats != null) {
                 chats.Chat!.ForEach(x => {
-                    AddUserRow(new ChatLinkButton(x.ChatId, x.ChatMemberId, x.ChatName ?? "User (Data lost)"), false);
+                    AddUserRow(x, false);
                 });
             }
             panelActualChats.ResumeLayout(true);
@@ -56,6 +64,18 @@ namespace uChat_Desktop.MainApp.Pages {
                     if (defaultSet & hoverSet) break;
                 }
             };
+
+            UpdateTimer.Tick += UpdateTimer_Tick;
+        }
+
+        private async void UpdateTimer_Tick(object? sender, EventArgs e) {
+            var data = await ChatService.GetChatUpdate();
+
+            panelActualChats.SuspendLayout();
+            data?.ChatData?.ForEach(x => {
+                AddUserRow(x, false);
+            });
+            panelActualChats.ResumeLayout(true);
         }
 
         /// <summary>
@@ -63,8 +83,10 @@ namespace uChat_Desktop.MainApp.Pages {
         /// This function detects if there's an exists one first.
         /// </summary>
         public void AddUserRow(ChatLinkButton row, bool useSuspend = true) {
-            if (panelActualChats.Controls.OfType<ChatLinkButton>().Any(x => x.ChatId == row.ChatId)) {
+            if (CLBtnDict.ContainsKey(row.ChatId)) {
                 row.Dispose();
+                CLBtnDict[row.ChatId].SendToBack();
+                Notification.info(FormMain.instance, "dev", $"An already-exist CLB found ({row.ChatId})");
                 return;
             }
 
@@ -73,7 +95,32 @@ namespace uChat_Desktop.MainApp.Pages {
 
             row.Parent = panelActualChats;
             row.Dock = DockStyle.Top;
+            row.BringToFront();
+
+            CLBtnDict.Add(row.ChatId, row);
+
+            if (useSuspend)
+                panelActualChats.ResumeLayout(true);
+        }
+
+        public void AddUserRow(ChatDisplayDTO data, bool useSuspend = true) {
+            if (CLBtnDict.ContainsKey(data.ChatId)) {
+                CLBtnDict[data.ChatId].SendToBack();
+                Notification.info(FormMain.instance, "dev", $"An already-exist CLB found ({data.ChatId})");
+                return;
+            }
+
+            if (useSuspend)
+                panelActualChats.SuspendLayout();
+
+            var row = new ChatLinkButton(data.ChatId, data.ChatMemberId, data.ChatName ?? "Chat") {
+                Parent = panelActualChats,
+                Dock = DockStyle.Top
+            };
+
             row.SendToBack();
+
+            CLBtnDict.Add(data.ChatId, row);
 
             if (useSuspend)
                 panelActualChats.ResumeLayout(true);

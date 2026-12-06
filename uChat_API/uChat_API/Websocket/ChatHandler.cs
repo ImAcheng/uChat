@@ -9,6 +9,7 @@ using uChat_API.Helper;
 namespace uChat_API.Websocket {
     public class ChatHandler {
         private readonly IServiceScopeFactory _scopeFactory;
+        private int count = 0;
 
         public ChatHandler(IServiceScopeFactory scope) {
             _scopeFactory = scope;
@@ -93,6 +94,7 @@ namespace uChat_API.Websocket {
                     break;
 
                 case "get_new":
+                    uPrint.Info(true, $"{count++} User[{request.AccountId}] requested to get Chat[{request.ChatId}]'s new messages.");
                     await GetNewMessage(ws, db, request);
                     break;
 
@@ -142,7 +144,7 @@ namespace uChat_API.Websocket {
             await ws.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
         }
 
-        #region Functions
+        #region Request Functions
         private async Task ReadHistory(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
             var result = await db.ChatMessage
                             .AsNoTracking()
@@ -262,19 +264,31 @@ namespace uChat_API.Websocket {
             var accId = data.AccountId;
             var lastTime = data.LastReadTime;
 
-            var result = await (from u in db.Account
-                                where u.AccountId == accId
-                                join m in db.ChatRoomMember on u.AccountId equals m.AccountId
-                                select new { m.ChatRoom, m.ChatRoomMemberId })
-                                .Where(x => x.ChatRoom.UpdateDateTime >= lastTime || x.ChatRoom.CreateDateTime >= lastTime)
-                                .OrderBy(x => x.ChatRoom.UpdateDateTime)
-                                .ThenBy(x => x.ChatRoom.CreateDateTime)
-                                .Select(x => new ChatDisplayDTO() {
-                                   ChatId = x.ChatRoom.ChatRoomId,
-                                   ChatMemberId = x.ChatRoomMemberId,
-                                   ChatName = string.Join(",", x.ChatRoom.ChatRoomMembers.Where(x => x.AccountId != accId))
+            var result = await (from a in db.Account.AsNoTracking()
+                                where a.AccountId == accId
+                                join m in db.ChatRoomMember.AsNoTracking() on a.AccountId equals m.AccountId
+                                join r in db.ChatRoom on m.ChatRoomId equals r.ChatRoomId
+                                select new ChatDisplayDTO() {
+                                    ChatId = r.ChatRoomId,
+                                    ChatMemberId = m.ChatRoomMemberId,
+                                    ChatName = r.ChatName ??
+                                        string.Join(", ",
+                                           r.ChatRoomMembers.Where(x => x.AccountId != accId)
+                                           .Select(x => x.Nickname ?? x.Account.Username)
+                                        ),
+                                    CreateDateTime = r.CreateDateTime,
+                                    UpdateDateTime = r.UpdateDateTime
                                 })
+                                .Where(x => x.UpdateDateTime >= lastTime || x.CreateDateTime >= lastTime)
+                                .OrderBy(x => x.CreateDateTime)
+                                .ThenBy(x => x.UpdateDateTime)
                                 .ToListAsync();
+
+            await SendDataBack(ws, new ChatWSResult() {
+                Success = true,
+                Action = ChatWSActionType.UpdateMessages,
+                ChatData = result
+            });
         }
 
         private async Task DeleteMessage(WebSocket ws, UChatDbContext db, ChatWSRequest data) {

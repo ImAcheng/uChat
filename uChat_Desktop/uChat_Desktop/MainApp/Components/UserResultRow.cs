@@ -67,6 +67,8 @@ namespace uChat_Desktop.MainApp.Components {
 
             DirectMessagePage.Instance.AddUserRow(new ChatLinkButton(chat.Chat.ChatId, chat.Chat.ChatMemberId, chat.Chat.ChatName ?? "NAME_LOST"));
             DirectMessagePage.Instance.SwitchToMessage(chat.Chat.ChatId, chat.Chat.ChatMemberId, chat.Chat.ChatName ?? "NAME_LOST");
+
+            MessageBox.Show($"GET ID AT {chat.Chat.ChatId}");
         }
     }
 }
