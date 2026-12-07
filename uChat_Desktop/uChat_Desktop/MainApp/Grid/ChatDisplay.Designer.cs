@@ -93,6 +93,7 @@
             tbMessage.PlaceholderText = "Send some messages!";
             tbMessage.Size = new Size(540, 50);
             tbMessage.TabIndex = 0;
+            tbMessage.TextChanged += tbMessage_TextChanged;
             tbMessage.KeyDown += tbMessage_KeyDown;
             // 
             // btnSendMsg

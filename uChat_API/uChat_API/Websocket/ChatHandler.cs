@@ -1,15 +1,16 @@
-﻿using System.Net.WebSockets;
+﻿using Microsoft.EntityFrameworkCore;
+using System.Collections.Concurrent;
+using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using uChat_API.Controllers;
 using uChat_API.DbModel;
-using Microsoft.EntityFrameworkCore;
 using uChat_API.Helper;
-using System.Collections.Concurrent;
 
 namespace uChat_API.Websocket {
     public class ChatHandler {
         private readonly IServiceScopeFactory _scopeFactory;
+        private static readonly ConcurrentDictionary<(Guid AccountId, Guid SessionId), bool> _connSession = new();
         private static readonly ConcurrentDictionary<(Guid AccountId, Guid? ChatId, string ReqTask), DateTimeOffset>
             _syncTimeDict = new();
 
@@ -164,6 +165,16 @@ namespace uChat_API.Websocket {
         }
 
         private async Task SendMessage(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
+            if (data.MessageContext?.Count() >= 1000 || data.MessageContext?.Count() < 0) {
+                await SendDataBack(ws, new ChatWSResult() {
+                    Success = false,
+                    Action = ChatWSActionType.UpdateMessages,
+                    Message = "TEXT_TOO_LONG"
+                });
+
+                return;
+            }
+
             var msg = new ChatMessage() {
                 ChatMessageId = (Guid)data.MessageId!,
                 ChatRoomMemberId = data.ChatMemberId,
@@ -340,6 +351,16 @@ namespace uChat_API.Websocket {
         private async Task EditMessage(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
             Guid? chatId = data.ChatId, senderId = data.ChatMemberId, msgId = data.MessageId;
             var text = data.MessageContext;
+
+            if (text?.Count() >= 1000 || text?.Count() < 0) {
+                await SendDataBack(ws, new ChatWSResult() {
+                    Success = false,
+                    Action = ChatWSActionType.UpdateMessages,
+                    Message = "TEXT_TOO_LONG"
+                });
+
+                return;
+            }
 
             try {
                 var target = await db.ChatMessage

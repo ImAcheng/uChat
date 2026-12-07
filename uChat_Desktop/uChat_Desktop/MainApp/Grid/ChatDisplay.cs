@@ -73,6 +73,11 @@ namespace uChat_Desktop.MainApp.Grid {
         private DateTime _StartSendingTime = DateTime.Now;
         private int _SendingTime = 0;
         private async Task _SendMsg() {
+            if (_TextLenTooLong) {
+                uMessageBox.Show(FormMain.instance, "Oops! Your text is too long!", TType.Warn);
+                return;
+            }
+
             // Force stop when users send too fast
             if (DateTime.Now - _StartSendingTime >= TimeSpan.FromSeconds(2)) {
                 _StartSendingTime = DateTime.Now;
@@ -107,11 +112,16 @@ namespace uChat_Desktop.MainApp.Grid {
         }
 
         private async Task _SaveMessage(Guid msgId) {
+            if (_TextLenTooLong) {
+                uMessageBox.Show(FormMain.instance, "Oops! Your text is too long!", TType.Warn);
+                return;
+            }
+
             string text = tbMessage.Text.TrimStart().TrimEnd();
             StopEditMessage();
 
             MessageDict.TryGetValue(msgId, out var msg);
-            
+
             if (string.IsNullOrWhiteSpace(text)) return;
 
             msg?.UpdateText(text);
@@ -308,6 +318,7 @@ namespace uChat_Desktop.MainApp.Grid {
 
         private async void tbMessage_KeyDown(object sender, KeyEventArgs e) {
             if (e.KeyCode == Keys.Enter && !e.Shift) {
+                tbMessage.Text = tbMessage.Text.TrimEnd('\n');
                 if (_CurEditingMsgId == null) await _SendMsg();
                 else await _SaveMessage((Guid)_CurEditingMsgId);
             }
@@ -326,6 +337,28 @@ namespace uChat_Desktop.MainApp.Grid {
 
         private void llbCancelEdit_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e) {
             StopEditMessage();
+        }
+
+        private const int _WarnMessageLen = 950, _MaxMessageLen = 1000;
+        private bool _TextLenTooLong = false;
+        private void tbMessage_TextChanged(object sender, EventArgs e) {
+            int len = tbMessage.Text.Length;
+
+            if (len >= _WarnMessageLen && len < _MaxMessageLen) {
+                tbMessage.Status = TType.Warn;
+                btnSendMsg.Enabled = true;
+                _TextLenTooLong = false;
+            }
+            else if (len >= _MaxMessageLen) {
+                tbMessage.Status = TType.Error;
+                btnSendMsg.Enabled = false;
+                _TextLenTooLong = true;
+            }
+            else {
+                tbMessage.Status = TType.None;
+                btnSendMsg.Enabled = true;
+                _TextLenTooLong = false;
+            }
         }
     }
 }

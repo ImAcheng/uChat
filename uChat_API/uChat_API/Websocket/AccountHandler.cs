@@ -28,7 +28,7 @@ namespace uChat_API.Websocket {
 
             var buffer = new byte[1024*8];
 
-            uPrint.Info(true, "A client connected to Account Websocket (Forced).");
+            uPrint.Info(true, "A client connected to Account Websocket.");
 
             try {
                 while (websocket.State == WebSocketState.Open) {
