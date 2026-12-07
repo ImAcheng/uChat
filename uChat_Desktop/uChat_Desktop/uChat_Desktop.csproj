@@ -26,7 +26,6 @@
 
   <ItemGroup>
     <PackageReference Include="AntdUI" Version="2.4.6" />
-    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
   </ItemGroup>
 
