@@ -15,7 +15,7 @@ namespace uChat_API.Controllers {
 
         [HttpGet("get-chats/{userId:guid}")]
         public async Task<IActionResult> GetChats([FromRoute] Guid userId) {
-            uPrint.Info(true, "User", userId.ToString(), "requested to get chats.");
+            // uPrint.Info(true, "User", userId.ToString(), "requested to get chats.");
 
             var _result = await (from a in _db.Account.AsNoTracking()
                                  where a.AccountId == userId
@@ -60,7 +60,7 @@ namespace uChat_API.Controllers {
                 var chat = new ChatRoom() {
                     ChatRoomId = Guid.NewGuid(),
                     ChatRoomType = 0,
-                    CreateDateTime = DateTimeOffset.Now
+                    CreateDateTime = DateTimeOffset.UtcNow
                 };
 
                 var self = new ChatRoomMember() {

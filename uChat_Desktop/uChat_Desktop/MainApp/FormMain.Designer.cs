@@ -23,6 +23,7 @@
         /// the contents of this method with the code editor.
         /// </summary>
         private void InitializeComponent() {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FormMain));
             pageHeader1 = new AntdUI.PageHeader();
             panelMain = new Panel();
             SuspendLayout();
@@ -57,6 +58,7 @@
             Controls.Add(pageHeader1);
             Dark = true;
             Font = new Font("Microsoft JhengHei UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            Icon = (Icon)resources.GetObject("$this.Icon");
             Margin = new Padding(4);
             MinimumSize = new Size(850, 500);
             Mode = AntdUI.TAMode.Dark;

@@ -1,5 +1,4 @@
-﻿using BCrypt.Net;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Text.RegularExpressions;
 using uChat_API.DbModel;
@@ -111,7 +110,7 @@ namespace uChat_API.Controllers {
                 Nickname = nickname,
                 AccountBio = null,
                 GenderCode = gender,
-                CreateDateTime = DateTimeOffset.Now
+                CreateDateTime = DateTimeOffset.UtcNow
             };
 
             try {
@@ -146,6 +145,7 @@ namespace uChat_API.Controllers {
             var _Result = await _db.Account
                 .AsNoTracking()
                 .Where(x => x.Username != self && x.Username.Contains(keyword.ToLowerInvariant()))
+                .OrderByDescending(x => x.Username)
                 .Select(x => new AccountDTO(x))
                 .ToListAsync();
 

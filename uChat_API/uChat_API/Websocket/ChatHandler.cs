@@ -5,11 +5,13 @@ using uChat_API.Controllers;
 using uChat_API.DbModel;
 using Microsoft.EntityFrameworkCore;
 using uChat_API.Helper;
+using System.Collections.Concurrent;
 
 namespace uChat_API.Websocket {
     public class ChatHandler {
         private readonly IServiceScopeFactory _scopeFactory;
-        private int count = 0;
+        private static readonly ConcurrentDictionary<(Guid AccountId, Guid? ChatId, string ReqTask), DateTimeOffset>
+            _syncTimeDict = new();
 
         public ChatHandler(IServiceScopeFactory scope) {
             _scopeFactory = scope;
@@ -94,7 +96,6 @@ namespace uChat_API.Websocket {
                     break;
 
                 case "get_new":
-                    uPrint.Info(true, $"{count++} User[{request.AccountId}] requested to get Chat[{request.ChatId}]'s new messages.");
                     await GetNewMessage(ws, db, request);
                     break;
 
@@ -169,7 +170,7 @@ namespace uChat_API.Websocket {
                 AffiliatedType = 0,
                 ChatRoomId = (Guid)data.ChatId!,
                 TextContent = data.MessageContext,
-                CreateDateTime = DateTimeOffset.Now
+                CreateDateTime = DateTimeOffset.UtcNow
             };
 
             try {
@@ -182,7 +183,7 @@ namespace uChat_API.Websocket {
                 await db.ChatRoom
                     .Where(x => x.ChatRoomId == msg.ChatRoomId)
                     .ExecuteUpdateAsync(s => s
-                        .SetProperty(x => x.UpdateDateTime, DateTimeOffset.Now));
+                        .SetProperty(x => x.UpdateDateTime, DateTimeOffset.UtcNow));
 
                 await db.SaveChangesAsync();
                 await trans.CommitAsync();
@@ -219,7 +220,9 @@ namespace uChat_API.Websocket {
         private async Task GetNewMessage(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
             var chatId = data.ChatId;
             var memberId = data.ChatMemberId;
-            var lastTime = data.LastReadTime;
+            
+            _syncTimeDict.TryGetValue((data.AccountId, chatId, data.RequestType), out var lastTime);
+            _syncTimeDict[(data.AccountId, chatId, data.RequestType)] = DateTimeOffset.UtcNow.AddMilliseconds(-500);
 
             var result = await db.ChatMessage
                     .AsNoTracking()
@@ -240,7 +243,9 @@ namespace uChat_API.Websocket {
         private async Task GetMessageUpdates(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
             var chatId = data.ChatId;
             var memberId = data.ChatMemberId;
-            var lastTime = data.LastReadTime;
+
+            _syncTimeDict.TryGetValue((data.AccountId,  chatId, data.RequestType), out var lastTime);
+            _syncTimeDict[(data.AccountId, chatId, data.RequestType)] = DateTimeOffset.UtcNow.AddMilliseconds(-500);
 
             var result = await db.ChatMessage
                     .AsNoTracking()
@@ -262,7 +267,9 @@ namespace uChat_API.Websocket {
         /// </summary>
         private async Task GetChatUpdate(WebSocket ws, UChatDbContext db, ChatWSRequest data) {
             var accId = data.AccountId;
-            var lastTime = data.LastReadTime;
+
+            _syncTimeDict.TryGetValue((data.AccountId, data.ChatId, data.RequestType), out var lastTime);
+            _syncTimeDict[(data.AccountId, data.ChatId, data.RequestType)] = DateTimeOffset.UtcNow.AddMilliseconds(-100);
 
             var result = await (from a in db.Account.AsNoTracking()
                                 where a.AccountId == accId
@@ -313,7 +320,7 @@ namespace uChat_API.Websocket {
 
             try {
                 target.ModifyStatus = 2;
-                target.UpdateDateTime = DateTimeOffset.Now;
+                target.UpdateDateTime = DateTimeOffset.UtcNow;
                 await db.SaveChangesAsync();
             }
             catch {
@@ -351,7 +358,7 @@ namespace uChat_API.Websocket {
                 }
 
                 target.TextContent = text;
-                target.UpdateDateTime = DateTimeOffset.Now;
+                target.UpdateDateTime = DateTimeOffset.UtcNow;
                 target.ModifyStatus = 1;
                 await db.SaveChangesAsync();
             }

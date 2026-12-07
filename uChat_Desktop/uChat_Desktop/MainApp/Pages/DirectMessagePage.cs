@@ -106,7 +106,7 @@ namespace uChat_Desktop.MainApp.Pages {
         public void AddUserRow(ChatDisplayDTO data, bool useSuspend = true) {
             if (CLBtnDict.ContainsKey(data.ChatId)) {
                 CLBtnDict[data.ChatId].SendToBack();
-                Notification.info(FormMain.instance, "dev", $"An already-exist CLB found ({data.ChatId})");
+                // Notification.info(FormMain.instance, "dev", $"An already-exist CLB found ({data.ChatId})");
                 return;
             }
 

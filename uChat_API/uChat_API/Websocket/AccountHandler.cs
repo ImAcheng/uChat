@@ -1,10 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using uChat_API.Controllers;
 using uChat_API.DbModel;
+using uChat_API.Helper;
 
 namespace uChat_API.Websocket {
     /// <summary>
@@ -28,7 +28,7 @@ namespace uChat_API.Websocket {
 
             var buffer = new byte[1024*8];
 
-            Console.WriteLine("[Debug] A client connected to Account Websocket.");
+            uPrint.Info(true, "A client connected to Account Websocket (Forced).");
 
             try {
                 while (websocket.State == WebSocketState.Open) {
@@ -41,7 +41,7 @@ namespace uChat_API.Websocket {
                                 CancellationToken.None
                         );
 
-                        Console.WriteLine("[Debug] A client disconnected from Account Websocket.");
+                        uPrint.Info(true, "A client disconnected from Account Websocket.");
 
                         break;
                     }
@@ -54,10 +54,10 @@ namespace uChat_API.Websocket {
                 }
             }
             catch (WebSocketException) {
-                Console.WriteLine("[Debug] A client disconnected from Account Websocket (Forced).");
+                uPrint.Info(true, "A client disconnected from Account Websocket (Forced).");
             }
             catch (OperationCanceledException) {
-                Console.WriteLine("[Debug] A client disconnected from Account Websocket (Forced).");
+                uPrint.Info(true, "A client disconnected from Account Websocket (Forced).");
             }
         }
 
@@ -92,7 +92,7 @@ namespace uChat_API.Websocket {
 
             switch (request.RequestType) {
                 case "online_update":
-                    acc.LastOnlineDateTime = DateTimeOffset.Now;
+                    acc.LastOnlineDateTime = DateTimeOffset.UtcNow;
                     await db.SaveChangesAsync();
                     await SendDataBack(ws, new { success = true, message = AccountMessage.Success });
                     break;
