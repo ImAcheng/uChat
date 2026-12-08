@@ -1,6 +1,6 @@
 # uChat
 ![alt text](readsrc/Icon.png)
-* Latest Release: [v1.0.0](https://github.com/ImAcheng/uChat/releases/tag/v1.0.0)
+* Latest Release: [v1.0.1](https://github.com/ImAcheng/uChat/releases/tag/v1.0.1)
 
 ## What is uChat?
 uChat is a self-hosted chatting system allowing you to setup your own server.  
