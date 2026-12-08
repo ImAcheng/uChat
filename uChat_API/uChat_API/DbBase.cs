@@ -116,6 +116,13 @@ namespace uChat_API {
                 CreateDateTime datetimeoffset not null,
                 UpdateDateTime datetimeoffset
             );
+
+            create table LoginSession (
+            	LoginSessionId uniqueidentifier not null primary key default NEWID(),
+            	AccountId uniqueidentifier not null foreign key references Account(AccountId),
+            	CreatedDateTime datetimeoffset not null,
+            	LastRefreshTime datetimeoffset not null
+            )
             """;
 
         private static readonly List<string> _AllTables = new() {
@@ -128,7 +135,8 @@ namespace uChat_API {
             "ServerMember",
             "ChatMessage",
             "ChatMessageAttachment",
-            "Friend"
+            "Friend",
+            "LoginSession"
         };
 
         private static readonly List<TableColumns> _AllColumns = new() {
@@ -222,7 +230,13 @@ namespace uChat_API {
             new("Friend", "Type", "tinyint not null default 0"),
             new("Friend", "Status", "tinyint not null default 0"),
             new("Friend", "CreateDateTime", "datetimeoffset not null"),
-            new("Friend", "UpdateDateTime", "datetimeoffset null")
+            new("Friend", "UpdateDateTime", "datetimeoffset null"),
+
+            // LoginSession
+            new TableColumns("LoginSession", "LoginSessionId", "uniqueidentifier not null primary key default NEWID()"),
+            new TableColumns("LoginSession", "AccountId", "uniqueidentifier not null foreign key references Account(AccountId)"),
+            new TableColumns("LoginSession", "CreatedDateTime", "datetimeoffset not null"),
+            new TableColumns("LoginSession", "LastRefreshTime", "datetimeoffset not null")
         };
 
         private static readonly List<TableConstraints> _AllConstraints = new() {

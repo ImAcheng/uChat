@@ -26,5 +26,6 @@ namespace uChat_API.DbModel {
         public DbSet<ChatMessage> ChatMessage { get; set; }
         public DbSet<ChatMessageAttachment> ChatMessageAttachment { get; set; }
         public DbSet<Friend> Friend { get; set; }
+        public DbSet<LoginSession> LoginSession { get; set; }
     }
 }

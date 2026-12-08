@@ -1,5 +1,4 @@
 ﻿using AntdUI;
-using System.Diagnostics;
 using uChat_Desktop.Extention;
 using uChat_Desktop.Service;
 
@@ -148,7 +147,6 @@ namespace uChat_Desktop.MainApp {
             if (_IsAppStarted) return;
 
             _IsAppStarted = true;
-            Debug.WriteLine("[Debug] App Started.");
 
             if (!await AccountService.CheckSavedLogin()) {
                 using var login = new FormLogin();
