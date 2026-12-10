@@ -5,6 +5,8 @@
 
 專題文件/
 *.bak
+.agents/
+AGENTS.md
 
 # User-specific files
 *.rsuser
