@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using System.Text.RegularExpressions;
 using uChat_API.DbModel;
+using uChat_API.Helper;
 
 namespace uChat_API.Controllers {
     [Route("api/[controller]")]
@@ -42,8 +43,9 @@ namespace uChat_API.Controllers {
             if (!BCrypt.Net.BCrypt.Verify(password, _account.Password))
                 return BadRequest(new { success = false, message = AccountMessage.IncorrectPassword });
 
-            var _accDto = new AccountDTO(_account);
+            await SessionHelper.CreateSession(_db, _account.AccountId);
 
+            var _accDto = new AccountDTO(_account);
             return Ok(new { success = true, message = AccountMessage.Success, account = _accDto});
         }
 
@@ -73,8 +75,9 @@ namespace uChat_API.Controllers {
             if (!BCrypt.Net.BCrypt.Verify(data.password, _account.Password))
                 return BadRequest(new { success = false, message = AccountMessage.IncorrectPassword });
 
-            var _accDto = new AccountDTO(_account);
+            await SessionHelper.CreateSession(_db, _account.AccountId);
 
+            var _accDto = new AccountDTO(_account);
             return Ok(new { success = true, message = AccountMessage.Success, account = _accDto });
         }
 
@@ -125,7 +128,8 @@ namespace uChat_API.Controllers {
 
             await _db.Database.CommitTransactionAsync();
 
-            return Ok(new { success = true, message = AccountMessage.Success, account = newAcc });
+            var _accDto = new AccountDTO(newAcc);
+            return Ok(new { success = true, message = AccountMessage.Success, account = _accDto });
         }
 
         /// <summary>

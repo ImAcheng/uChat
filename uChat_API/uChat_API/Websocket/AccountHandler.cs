@@ -83,6 +83,16 @@ namespace uChat_API.Websocket {
             await using var scope = _scopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<UChatDbContext>();
 
+            bool sessionChk = await SessionHelper.CheckSession(db, request.SessionId);
+            if (!sessionChk) {
+                await SendDataBack(ws, new ChatWSResult() {
+                    Success = false,
+                    Message = "Unauthorized"
+                });
+
+                return;
+            }
+
             var acc = await db.Account.FirstOrDefaultAsync(u => u.AccountId == request.AccountId);
 
             if (acc == null) {
@@ -115,6 +125,7 @@ namespace uChat_API.Websocket {
     }
 
     public class AccountWSRequest {
+        public Guid SessionId { get; set; }
         public Guid AccountId { get; set; }
         public string RequestType { get; set; } = string.Empty;
 

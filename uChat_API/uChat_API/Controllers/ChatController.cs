@@ -13,9 +13,15 @@ namespace uChat_API.Controllers {
             _db = db;
         }
 
-        [HttpGet("get-chats/{userId:guid}")]
-        public async Task<IActionResult> GetChats([FromRoute] Guid userId) {
+        [HttpPost("get-chats")]
+        public async Task<IActionResult> GetChats([FromBody] GetChatRequest data) {
             // uPrint.Info(true, "User", userId.ToString(), "requested to get chats.");
+
+            var sessionId = data.SessionId;
+            var userId = data.AccountId;
+
+            bool sessionChk = await SessionHelper.CheckSession(_db, sessionId);
+            if (!sessionChk) return Unauthorized();
 
             var _result = await (from a in _db.Account.AsNoTracking()
                                  where a.AccountId == userId
@@ -39,7 +45,10 @@ namespace uChat_API.Controllers {
 
         [HttpPost("open-by-user")]
         public async Task<IActionResult> OpenChatByUser([FromBody] GeneralChatRequest data) {
-            uPrint.Info(true, "User", data.Requester.ToString(), "requested to open chat with", data.Target.ToString());
+            // uPrint.Info(true, "User", data.Requester.ToString(), "requested to open chat with", data.Target.ToString());
+
+            bool sessionChk = await SessionHelper.CheckSession(_db, data.SessionId);
+            if (!sessionChk) return Unauthorized();
 
             // this is called when users try to open a chat by clicking one's profile
             // check if they have chat
@@ -113,9 +122,15 @@ namespace uChat_API.Controllers {
         }
     }
 
+    public class GetChatRequest {
+        public Guid AccountId { get; set; }
+        public Guid SessionId { get; set; }
+    }
+
     public class GeneralChatRequest {
         public Guid Requester { get; set; }
         public Guid Target { get; set; }
+        public Guid SessionId { get; set; }
     }
 
     public class OneToOneChat {
