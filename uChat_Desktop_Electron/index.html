@@ -1,17 +1,201 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws://localhost:* ws://127.0.0.1:*"
+    />
     <title>uChat</title>
-    <link rel="stylesheet" href="src/common.css">
-    <link rel="stylesheet" href="src/index.css">
   </head>
   <body>
-    <h1>uChat</h1>
+    <header id="titlebar" hidden>
+      <div class="drag"></div>
+      <button id="min" aria-label="Minimize">─</button
+      ><button id="max" aria-label="Maximize or restore">□</button
+      ><button id="close" aria-label="Close">×</button>
+    </header>
+    <section id="connect" class="startup">
+      <h1>uChat</h1>
+      <strong id="status" role="status"></strong>
+      <form id="connectForm">
+        <label for="address">Target Server IP:</label>
+        <div class="row">
+          <input
+            id="address"
+            placeholder="Please enter your server IP"
+            autocomplete="off"
+            spellcheck="false"
+          /><button
+            id="connectButton"
+            class="blue symbol"
+            title="Connect"
+            aria-label="Connect"
+            disabled
+          >
+            ›
+          </button>
+        </div>
+      </form>
+    </section>
+    <section id="login" class="auth" hidden>
+      <form id="loginForm">
+        <label class="field username"
+          ><span data-lang="username">Username</span
+          ><input name="username" autocomplete="username" required
+        /></label>
+        <label class="field password"
+          ><span data-lang="password">Password</span
+          ><input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <output class="error"></output>
+        <div class="authActions">
+          <button
+            id="createLink"
+            type="button"
+            class="link"
+            data-lang="no_acc_go_create"
+          ></button>
+          <button class="green" data-lang="login">Login</button
+          ><button type="button" id="exit" data-lang="exit">Exit</button>
+        </div>
+      </form>
+    </section>
+    <section id="register" class="auth" hidden>
+      <form id="credentials">
+        <label class="field username"
+          >Username<input name="username" autocomplete="username" required
+        /></label>
+        <label class="field password"
+          >Password<input
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            required
+        /></label>
+        <label class="field confirm"
+          >Confirm Password<input
+            name="confirm"
+            type="password"
+            autocomplete="new-password"
+            required
+        /></label>
+        <output class="error"></output>
+        <div class="authActions">
+          <button class="green">Next</button
+          ><button type="button" class="cancel">Cancel</button>
+        </div>
+      </form>
+      <form id="profile" hidden>
+        <label class="field nickname"
+          >Display Name<input name="nickname" autocomplete="nickname"
+        /></label>
+        <label class="field gender"
+          >Gender<select name="gender" required>
+            <option value="">(Please select your gender)</option>
+            <option value="0">Male</option>
+            <option value="1">Female</option>
+            <option value="2">Crossaint</option>
+            <option value="3">Rather not to say</option>
+          </select></label
+        >
+        <output class="error"></output>
+        <div class="authActions">
+          <button class="green">Create</button>
+          <div class="row">
+            <button type="button" id="back">Back</button
+            ><button type="button" class="cancel">Cancel</button>
+          </div>
+        </div>
+      </form>
+    </section>
+    <main id="main" hidden>
+      <nav class="rail">
+        <button id="settingsButton" title="Settings" aria-label="Settings">
+          ⚙
+        </button>
+      </nav>
+      <aside id="sidebar">
+        <button id="find">Find Users</button
+        ><button id="friends" aria-disabled="true">Friends</button>
+        <h2>Direct Message</h2>
+        <div id="rooms"></div>
+      </aside>
+      <div id="splitter" role="separator" aria-label="Sidebar width"></div>
+      <section id="pane">
+        <div id="directory">
+          <form id="searchForm" class="row">
+            <input
+              id="keyword"
+              placeholder="Find people with their username!"
+              aria-label="Username"
+            /><button
+              aria-label="Search"
+              title="Search"
+              class="glyph searchIcon"
+            ></button>
+          </form>
+          <div id="results"></div>
+        </div>
+        <div id="chat" hidden>
+          <header id="roomName"></header>
+          <div id="messages" role="log" aria-label="Messages"></div>
+          <div id="editHint" hidden>
+            Editing a message. Send to save.<button
+              class="link"
+              id="cancelEdit"
+            >
+              Cancel
+            </button>
+          </div>
+          <form id="composer" class="row">
+            <textarea
+              id="draft"
+              placeholder="Send some messages!"
+              aria-label="Message"
+            ></textarea
+            ><button
+              id="send"
+              class="blue glyph sendIcon"
+              aria-label="Send"
+              title="Send"
+            ></button>
+          </form>
+        </div>
+      </section>
+      <section id="settings" hidden>
+        <button id="closeSettings" aria-label="Close settings">×</button>
+        <div>
+          <h1>Settings</h1>
+          <h2>Account</h2>
+          <button id="logout">Logout</button>
+        </div>
+      </section>
+    </main>
+    <div id="actions" role="menu" hidden>
+      <button data-action="edit">Edit</button
+      ><button data-action="delete">Delete</button
+      ><button data-action="copy">Copy Text</button
+      ><button data-action="id">Copy Message ID</button>
+    </div>
+    <dialog id="confirmLogout">
+      <h3>uChat</h3>
+      <p>Sure to log out?</p>
+      <form method="dialog">
+        <button value="cancel">Not now</button
+        ><button value="logout">Log out</button>
+      </form>
+    </dialog>
+    <dialog id="notice">
+      <h3>uChat</h3>
+      <p id="noticeText"></p>
+      <form method="dialog"><button>Confirm</button></form>
+    </dialog>
     <script type="module" src="/src/renderer.ts"></script>
-    <script src="src/preload.ts">
-      location.assign("src/pages/login/login.html");
-      startUpCheck();
-    </script>
   </body>
 </html>

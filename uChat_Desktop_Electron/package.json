@@ -1,9 +1,9 @@
 {
   "name": "uchat_desktop_electron",
-  "productName": "uchat_desktop_electron",
+  "productName": "uChat",
   "version": "1.0.0",
   "private": true,
-  "description": "My Electron application description",
+  "description": "uChat Desktop",
   "keywords": [],
   "license": "MIT",
   "author": {

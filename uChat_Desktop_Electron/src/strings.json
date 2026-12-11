@@ -1,0 +1,51 @@
+{
+  "Langs.resx": {
+    "acc_existed": "This username has been taken.",
+    "acc_not_found": "This account is not exists.",
+    "bad_email": "Incorrect email format.",
+    "bad_username": "Invalid username.",
+    "data_failed": "Some data is broken and cannot be read.",
+    "db_died": "Sorry, our servers have ran into some problems. Please wait.",
+    "exit": "Exit",
+    "login": "Login",
+    "network_problem": "A network related problem occurred. Please try again later.",
+    "no_acc_go_create": "Don't have account yet? Create one now!",
+    "password": "Password",
+    "pwd_failed": "Password is incorrect.",
+    "pwd_not_match": "Password doesn't match.",
+    "start_service": "Starting Services",
+    "uname_pwd_empty": "Username and password cannot be empty.",
+    "unknown_problem": "Sorry, but an unknown problem occurred.\nPlease Report it to us: ",
+    "username": "Username"
+  },
+  "Langs.en-US.resx": {
+    "acc_existed": "This username has been taken.",
+    "acc_not_found": "This account is not exists.",
+    "bad_email": "Incorrect email format.",
+    "data_failed": "Sorry, some data is broken and cannot be read.",
+    "db_died": "Sorry, our servers have ran into some problems. Please wait.",
+    "exit": "Exit",
+    "login": "Login",
+    "network_problem": "A network related problem occurred. Please try again later.",
+    "no_acc_go_create": "Don't have account yet? Create one now!",
+    "password": "Password",
+    "pwd_failed": "Password is incorrect.",
+    "start_service": "Starting Services",
+    "uname_pwd_empty": "Username and password cannot be empty.",
+    "unknown_problem": "Sorry, but an unknown problem occurred.\nPlease Report it to us: ",
+    "username": "Username"
+  },
+  "Langs.zh-TW.resx": {
+    "acc_existed": "此名稱已被使用",
+    "acc_not_found": "找不到此帳號",
+    "data_failed": "很抱歉，某些資料毀損且無法正確被讀取。",
+    "exit": "離開",
+    "login": "登入",
+    "network_problem": "網路連線發生了一些狀況，請稍後再試。",
+    "password": "密碼",
+    "start_service": "啟動服務中",
+    "uname_pwd_empty": "使用者名稱和密碼不可為空。",
+    "unknown_problem": "抱歉，但是發生了一下非預期的錯誤。\n請回報給我們：",
+    "username": "使用者名稱"
+  }
+}
