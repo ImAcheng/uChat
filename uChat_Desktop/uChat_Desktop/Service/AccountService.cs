@@ -15,6 +15,7 @@ using System.Security.Cryptography;
 namespace uChat_Desktop.Service {
     public interface AccountService {
         public static AccountDTO? LoggedAccount = null;
+        public static Guid? SessionId = null;
 
         private readonly static ISerializer _YamlSerializer =
                 new SerializerBuilder()
@@ -122,6 +123,7 @@ namespace uChat_Desktop.Service {
                 }
 
                 LoggedAccount = content.account;
+                SessionId = content.SessionId;
 
                 await _TrySaveAccount(new SavedAccount() { accountId = content.account.AccountId, password = password });
 
@@ -154,11 +156,14 @@ namespace uChat_Desktop.Service {
                 using var resp = await ApiService.ApiClient.PostAsJsonAsync("api/account/d-login", account);
                 var content = await resp.Content.ReadFromJsonAsync<AccountResult>();
 
-                if (!content?.success ?? true) {
+                if (content == null || !content.success) {
                     return false;
                 }
 
-                LoggedAccount = content?.account;
+                LoggedAccount = content.account;
+                SessionId = content.SessionId;
+
+                MessageBox.Show(SessionId.ToString());
 
                 return true;
             }
@@ -206,6 +211,7 @@ namespace uChat_Desktop.Service {
 
             var request = new AccountWSRequest() {
                 AccountId = LoggedAccount.AccountId,
+                SessionId = (Guid)SessionId!,
                 RequestType = "online_update",
                 RequestTime = DateTimeOffset.Now,
             };
@@ -286,6 +292,7 @@ namespace uChat_Desktop.Service {
         public bool success { get; set; }
         public string message { get; set; } = string.Empty;
         public AccountDTO? account { get; set; }
+        public Guid? SessionId { get; set; }
     }
 
     public class CreateAccountRequest {
@@ -302,6 +309,7 @@ namespace uChat_Desktop.Service {
 
     public class AccountWSRequest {
         public Guid AccountId { get; set; }
+        public Guid SessionId { get; set; }
         public string RequestType { get; set; } = string.Empty;
 
         // use data below depends on what clients request

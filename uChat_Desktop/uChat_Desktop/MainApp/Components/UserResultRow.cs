@@ -54,6 +54,7 @@ namespace uChat_Desktop.MainApp.Components {
             btnGoMsg.Loading = true;
 
             var chat = await ChatService.OpenChatFromUser(_ID);
+            btnGoMsg.Loading = false;
 
             if (chat == null) {
                 uDebugger.Print("Can't get chat!");

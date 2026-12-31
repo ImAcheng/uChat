@@ -42,7 +42,7 @@ namespace uChat_Desktop.MainApp.Pages {
             var chats = await ChatService.GetChats();
             panelActualChats.SuspendLayout();
             if (chats != null) {
-                chats.Chat!.ForEach(x => {
+                chats.Chat?.ForEach(x => {
                     AddUserRow(x, false);
                 });
             }
@@ -86,7 +86,6 @@ namespace uChat_Desktop.MainApp.Pages {
             if (CLBtnDict.ContainsKey(row.ChatId)) {
                 row.Dispose();
                 CLBtnDict[row.ChatId].SendToBack();
-                Notification.info(FormMain.instance, "dev", $"An already-exist CLB found ({row.ChatId})");
                 return;
             }
 

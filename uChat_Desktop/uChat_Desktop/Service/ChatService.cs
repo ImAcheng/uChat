@@ -12,8 +12,19 @@ namespace uChat_Desktop.Service {
     public interface ChatService {
         public static async Task<GetChatResult?> GetChats() {
             try {
-                return await ApiService.ApiClient
-                    .GetFromJsonAsync<GetChatResult>($"api/chat/get-chats/{AccountService.LoggedAccount!.AccountId}");
+                if (AccountService.LoggedAccount == null || AccountService.SessionId == null) {
+                    return null;
+                }
+
+                GetChatRequest rqData = new() {
+                    AccountId = AccountService.LoggedAccount.AccountId,
+                    SessionId = (Guid)AccountService.SessionId,
+                };
+
+                var rq = await ApiService.ApiClient
+                    .PostAsJsonAsync($"api/chat/get-chats", rqData);
+
+                return await rq.Content.ReadFromJsonAsync<GetChatResult>();
             }
             catch (HttpRequestException) {
                 uMessageBox.Show(
@@ -40,8 +51,11 @@ namespace uChat_Desktop.Service {
                     new GeneralChatRequest() {
                         Requester = AccountService.LoggedAccount!.AccountId,
                         Target = target,
+                        SessionId = (Guid)AccountService.SessionId!
                     }
                 );
+
+                MessageBox.Show(await resp.Content.ReadAsStringAsync());
 
                 return await resp.Content.ReadFromJsonAsync<GeneralChatResult>();
             }
@@ -120,6 +134,8 @@ namespace uChat_Desktop.Service {
         /// This method works with lock, which avoids data problems.
         /// </summary>
         private static async Task<ChatWSResult?> SendRequest(ChatWSRequest request) {
+            request.SessionId = (Guid)AccountService.SessionId!;
+
             await _wsLock.WaitAsync();
 
             TaskCompletionSource<ChatWSResult?>? tcs = null;
@@ -271,8 +287,14 @@ namespace uChat_Desktop.Service {
         }
     }
 
+    public class GetChatRequest {
+        public Guid AccountId { get; set; }
+        public Guid SessionId { get; set; }
+    }
+
     public class ChatWSRequest {
         public Guid AccountId { get; set; }
+        public Guid SessionId { get; set; }
         public Guid? ChatId { get; set; }
         public Guid? ChatMemberId { get; set; }
         public Guid? MessageId { get; set; }

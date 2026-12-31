@@ -36,12 +36,18 @@ namespace uChat_API.Helper {
                     .AsNoTracking()
                     .FirstOrDefaultAsync(x => x.LoginSessionId == sessionId);
 
-            if (session == null) return false;
+            if (session == null) {
+                uPrint.Info(true, "Session not found");
+                return false;
+            }
 
-            if (session.LastRefreshTime.AddMinutes(15) < DateTimeOffset.UtcNow &&
-                session.CreatedDateTime.AddDays(1) < DateTimeOffset.UtcNow) return true;
+            if (session.LastRefreshTime.AddMinutes(15) > DateTimeOffset.UtcNow &&
+                session.CreatedDateTime.AddDays(1) > DateTimeOffset.UtcNow) return true;
 
-            else return false;
+            else {
+                uPrint.Info(true, "Session expired");
+                return false;
+            }
         }
 
         /// <summary>

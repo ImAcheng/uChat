@@ -2,6 +2,7 @@
     public class GeneralChatRequest {
         public Guid Requester { get; set; }
         public Guid Target { get; set; }
+        public Guid SessionId { get; set; }
     }
 
     public class ChatDisplayDTO {

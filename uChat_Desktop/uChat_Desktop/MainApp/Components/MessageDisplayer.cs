@@ -1,6 +1,5 @@
 ﻿using uChat_Desktop.Extention;
 using uChat_Desktop.MainApp.Grid;
-using uChat_Desktop.Service;
 
 namespace uChat_Desktop.MainApp.Components {
     public partial class MessageDisplayer : UserControl {

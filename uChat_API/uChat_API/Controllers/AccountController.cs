@@ -43,10 +43,14 @@ namespace uChat_API.Controllers {
             if (!BCrypt.Net.BCrypt.Verify(password, _account.Password))
                 return BadRequest(new { success = false, message = AccountMessage.IncorrectPassword });
 
-            await SessionHelper.CreateSession(_db, _account.AccountId);
+            var sid = await SessionHelper.CreateSession(_db, _account.AccountId);
+
+            if (sid == null) {
+                uPrint.Error(true, "Failed to generate session id");
+            }
 
             var _accDto = new AccountDTO(_account);
-            return Ok(new { success = true, message = AccountMessage.Success, account = _accDto});
+            return Ok(new { success = true, message = AccountMessage.Success, account = _accDto, sessionID = sid });
         }
 
         [HttpPost("d-login")]
@@ -75,10 +79,14 @@ namespace uChat_API.Controllers {
             if (!BCrypt.Net.BCrypt.Verify(data.password, _account.Password))
                 return BadRequest(new { success = false, message = AccountMessage.IncorrectPassword });
 
-            await SessionHelper.CreateSession(_db, _account.AccountId);
+            var sid = await SessionHelper.CreateSession(_db, _account.AccountId);
+
+            if (sid == null) {
+                uPrint.Error(true, "Failed to generate session id");
+            }
 
             var _accDto = new AccountDTO(_account);
-            return Ok(new { success = true, message = AccountMessage.Success, account = _accDto });
+            return Ok(new { success = true, message = AccountMessage.Success, account = _accDto, sessionId = sid });
         }
 
         [HttpPost("create")]
