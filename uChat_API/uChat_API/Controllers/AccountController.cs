@@ -71,9 +71,15 @@ namespace uChat_API.Controllers {
 
             if (_account == null)
                 return NotFound(new { success = false, message = AccountMessage.AccountNotFound });
-
-            if (!BCrypt.Net.BCrypt.Verify(data.password, _account.Password))
-                return BadRequest(new { success = false, message = AccountMessage.IncorrectPassword });
+            
+            try {
+                if (!BCrypt.Net.BCrypt.Verify(data.password, _account.Password))
+                    return BadRequest(new { success = false, message = AccountMessage.IncorrectPassword });
+            }
+            catch {
+                return StatusCode(503, new { success = false, message = "PWD_HASH_FAILED" });
+            }
+            
 
             await SessionHelper.CreateSession(_db, _account.AccountId);
 

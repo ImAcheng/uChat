@@ -3,7 +3,6 @@ using uChat_Desktop.DataModel;
 using uChat_Desktop.MainApp.Components;
 using uChat_Desktop.MainApp.Grid;
 using uChat_Desktop.Service;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace uChat_Desktop.MainApp.Pages {
     public partial class DirectMessagePage : UserControl {
